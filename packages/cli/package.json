@@ -1,0 +1,42 @@
+{
+  "name": "@colletframe/cli",
+  "version": "0.0.0",
+  "description": "ColletFrame CLI: install, update and check a ColletFrame workspace.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/colletframe/colletframe.git",
+    "directory": "packages/cli"
+  },
+  "homepage": "https://github.com/colletframe/colletframe#readme",
+  "engines": {
+    "node": ">=20"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist",
+    "!dist/**/*.tsbuildinfo",
+    "README.md",
+    "NOTICE"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "bin": {
+    "colletframe": "./dist/bin.js"
+  },
+  "dependencies": {
+    "@colletframe/core": "0.0.0",
+    "@colletframe/skills": "0.0.0",
+    "@colletframe/driver-claude-code": "0.0.0"
+  }
+}

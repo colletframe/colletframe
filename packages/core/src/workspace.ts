@@ -1,0 +1,312 @@
+import { existsSync, mkdirSync } from 'node:fs';
+import { CONFIG_FILE, LOCK_FILE, OVERRIDES_SKILLS_DIR, PROJECT_DIRS, REPOS_DIR, type Channel } from './constants.js';
+import { defaultConfig, readConfig, writeConfig, type WorkspaceConfig } from './config.js';
+import { ColletError } from './errors.js';
+import { parseFrontmatter } from './frontmatter.js';
+import { readText, removeFile, resolveIn, sha256, writeText } from './fs-utils.js';
+import { emptyLock, readLock, writeLock, type Lock } from './lock.js';
+import type { GeneratedFile, ModelTier, Release, Skill } from './model.js';
+
+/**
+ * State of one framework-owned file:
+ * - `ok` — matches the lock and the current release;
+ * - `outdated` — matches the lock, but the release renders it differently (run sync);
+ * - `new` — the release adds it and nothing is on disk yet;
+ * - `removed` — tracked, but the release no longer ships it;
+ * - `missing` — tracked, but deleted from disk;
+ * - `modified` — edited by hand since it was generated;
+ * - `foreign` — the release wants the path, but an untracked file is already there.
+ */
+export type FileState = 'ok' | 'outdated' | 'new' | 'removed' | 'missing' | 'modified' | 'foreign';
+
+export interface FileStatus {
+  path: string;
+  state: FileState;
+}
+
+export interface SyncReport {
+  version: string;
+  written: string[];
+  deleted: string[];
+  unchanged: string[];
+  migrationsApplied: string[];
+}
+
+const TIERS: readonly ModelTier[] = ['fast', 'balanced', 'deep'];
+
+/** Applies project overrides: `overrides/skills/<id>/SKILL.md` replaces the shipped skill. */
+export function applyOverrides(root: string, skills: Skill[]): Skill[] {
+  return skills.map((skill) => {
+    const text = readText(resolveIn(root, `${OVERRIDES_SKILLS_DIR}/${skill.id}/SKILL.md`));
+    if (text === undefined) return skill;
+    const { data, body } = parseFrontmatter(text);
+    const tier = data.tier && (TIERS as readonly string[]).includes(data.tier) ? (data.tier as ModelTier) : skill.tier;
+    return {
+      ...skill,
+      title: data.title ?? skill.title,
+      description: data.description ?? skill.description,
+      tier,
+      body,
+      source: 'override',
+    };
+  });
+}
+
+/** Renders every framework-owned file the workspace should contain for this release. */
+export function renderWorkspaceFiles(root: string, config: WorkspaceConfig, release: Release): GeneratedFile[] {
+  const skills = applyOverrides(root, release.skills);
+  const files = new Map<string, string>();
+  for (const agent of config.agents) {
+    const driver = release.drivers.find((d) => d.id === agent);
+    if (!driver) {
+      throw new ColletError('CF_UNKNOWN_AGENT', `No driver for agent "${agent}" in ColletFrame ${release.version}`, {
+        hint: `Available agents: ${release.drivers.map((d) => d.id).join(', ')}. Fix "agents" in ${CONFIG_FILE}.`,
+      });
+    }
+    for (const file of driver.render(skills)) files.set(file.path, file.content);
+  }
+  return [...files].map(([path, content]) => ({ path, content })).sort((a, b) => a.path.localeCompare(b.path));
+}
+
+/** Compares disk, lock and (optionally) the desired release output. */
+export function fileStatuses(root: string, lock: Lock, desired?: GeneratedFile[]): FileStatus[] {
+  const want = new Map(desired?.map((f) => [f.path, sha256(f.content)]));
+  const paths = new Set([...Object.keys(lock.files), ...want.keys()]);
+  const result: FileStatus[] = [];
+  for (const path of [...paths].sort()) {
+    const locked = lock.files[path];
+    const text = readText(resolveIn(root, path));
+    const onDisk = text === undefined ? undefined : sha256(text);
+    const wanted = want.get(path);
+    let state: FileState;
+    if (!locked) state = onDisk === undefined ? 'new' : onDisk === wanted ? 'ok' : 'foreign';
+    else if (onDisk === undefined) state = 'missing';
+    else if (onDisk !== locked.sha256) state = desired && onDisk === wanted ? 'ok' : 'modified';
+    else if (!desired) state = 'ok';
+    else if (wanted === undefined) state = 'removed';
+    else state = wanted === locked.sha256 ? 'ok' : 'outdated';
+    result.push({ path, state });
+  }
+  return result;
+}
+
+function pendingMigrations(lock: Lock, release: Release): string[] {
+  const applied = new Set(lock.migrations);
+  return release.migrations.filter((m) => !applied.has(m.id)).map((m) => m.id);
+}
+
+/**
+ * Brings framework-owned files and project data to `release`:
+ * runs pending migrations, regenerates driver output, updates the lock.
+ * Hand-edited framework files are never overwritten silently.
+ */
+export function syncWorkspace(
+  root: string,
+  release: Release,
+  options: { force?: boolean; log?: (message: string) => void } = {},
+): SyncReport {
+  const log = options.log ?? (() => {});
+  const config = readConfig(root);
+  const lock = readLock(root);
+
+  let desired = renderWorkspaceFiles(root, config, release);
+  let statuses = fileStatuses(root, lock, desired);
+  const conflicts = statuses.filter((s) => s.state === 'modified' || s.state === 'foreign');
+  if (conflicts.length > 0 && !options.force) {
+    throw new ColletError('CF_CONFLICT', `${conflicts.length} framework file(s) were changed by hand`, {
+      hint:
+        `Move the changes to ${OVERRIDES_SKILLS_DIR}/<skill-id>/SKILL.md and restore the files from git, ` +
+        'or run again with --force to discard them.',
+      details: conflicts,
+    });
+  }
+
+  const migrationsApplied: string[] = [];
+  for (const id of pendingMigrations(lock, release)) {
+    const migration = release.migrations.find((m) => m.id === id)!;
+    migration.up({ root, log });
+    lock.migrations.push(id);
+    migrationsApplied.push(id);
+  }
+  if (migrationsApplied.length > 0) {
+    // Migrations may move project data the output depends on (e.g. overrides).
+    desired = renderWorkspaceFiles(root, readConfig(root), release);
+    statuses = fileStatuses(root, lock, desired);
+  }
+
+  const written: string[] = [];
+  const deleted: string[] = [];
+  const unchanged: string[] = [];
+  const byPath = new Map(desired.map((f) => [f.path, f.content]));
+  for (const { path, state } of statuses) {
+    const content = byPath.get(path);
+    if (content === undefined) {
+      removeFile(resolveIn(root, path));
+      deleted.push(path);
+    } else if (state === 'ok') {
+      unchanged.push(path);
+    } else {
+      writeText(resolveIn(root, path), content);
+      written.push(path);
+    }
+  }
+
+  lock.colletframe = release.version;
+  lock.files = Object.fromEntries(desired.map((f) => [f.path, { owner: 'framework' as const, sha256: sha256(f.content) }]));
+  writeLock(root, lock);
+  return { version: release.version, written, deleted, unchanged, migrationsApplied };
+}
+
+function ensureGitignore(root: string): void {
+  const path = resolveIn(root, '.gitignore');
+  const current = readText(path) ?? '';
+  const entry = `${REPOS_DIR}/`;
+  if (current.split(/\r?\n/).some((line) => line.trim() === entry || line.trim() === `/${entry}`)) return;
+  const prefix = current === '' || current.endsWith('\n') ? current : `${current}\n`;
+  writeText(path, `${prefix}# Local copies of target repositories (ColletFrame)\n${entry}\n`);
+}
+
+/** Creates a workspace in `root` and installs `release` into it. */
+export function initWorkspace(
+  root: string,
+  release: Release,
+  options: { agents: string[]; channel: Channel },
+): SyncReport {
+  if (existsSync(resolveIn(root, LOCK_FILE)) || existsSync(resolveIn(root, CONFIG_FILE))) {
+    throw new ColletError('CF_ALREADY_INITIALIZED', `${root} is already a ColletFrame workspace`, {
+      hint: 'Use `colletframe status` to inspect it or `colletframe update` to change the version.',
+    });
+  }
+  const known = release.drivers.map((d) => d.id);
+  const unknown = options.agents.filter((a) => !known.includes(a));
+  if (unknown.length > 0 || options.agents.length === 0) {
+    throw new ColletError('CF_UNKNOWN_AGENT', `Unknown agent(s): ${unknown.join(', ') || '(none given)'}`, {
+      hint: `Available agents: ${known.join(', ')}.`,
+    });
+  }
+
+  mkdirSync(root, { recursive: true });
+  for (const dir of PROJECT_DIRS) {
+    const keep = resolveIn(root, `${dir}/.gitkeep`);
+    if (!existsSync(keep)) writeText(keep, '');
+  }
+  ensureGitignore(root);
+  writeConfig(root, defaultConfig(options.agents, options.channel));
+
+  // A fresh workspace is already in the current format: nothing to migrate.
+  const lock = emptyLock(release.version);
+  lock.migrations = release.migrations.map((m) => m.id);
+  writeLock(root, lock);
+  return syncWorkspace(root, release);
+}
+
+export interface WorkspaceStatus {
+  root: string;
+  pinned: string;
+  running: string;
+  channel: Channel;
+  agents: string[];
+  files: FileStatus[];
+  pendingMigrations: string[];
+}
+
+/**
+ * Reads the workspace state. Expected file contents are only known when the
+ * running version is the pinned one; otherwise files are checked against the lock.
+ */
+export function inspectWorkspace(root: string, release: Release): WorkspaceStatus {
+  const config = readConfig(root);
+  const lock = readLock(root);
+  const sameVersion = lock.colletframe === release.version;
+  const desired = sameVersion ? renderWorkspaceFiles(root, config, release) : undefined;
+  return {
+    root,
+    pinned: lock.colletframe,
+    running: release.version,
+    channel: config.channel,
+    agents: config.agents,
+    files: fileStatuses(root, lock, desired),
+    pendingMigrations: sameVersion ? pendingMigrations(lock, release) : [],
+  };
+}
+
+export interface Problem {
+  severity: 'error' | 'warning';
+  code: string;
+  message: string;
+  hint?: string;
+}
+
+export interface DoctorReport {
+  ok: boolean;
+  problems: Problem[];
+  status?: WorkspaceStatus;
+}
+
+/** Checks a workspace and explains how to fix each problem. Never changes anything. */
+export function doctorWorkspace(root: string, release: Release): DoctorReport {
+  const problems: Problem[] = [];
+  let status: WorkspaceStatus;
+  try {
+    status = inspectWorkspace(root, release);
+  } catch (error) {
+    if (error instanceof ColletError) {
+      problems.push({ severity: 'error', code: error.code, message: error.message, ...(error.hint ? { hint: error.hint } : {}) });
+      return { ok: false, problems };
+    }
+    throw error;
+  }
+
+  if (status.pinned !== status.running) {
+    problems.push({
+      severity: 'error',
+      code: 'CF_VERSION_MISMATCH',
+      message: `Workspace is pinned to ${status.pinned}, but ColletFrame ${status.running} is running`,
+      hint: 'Run commands through `colletframe`, which starts the pinned version automatically.',
+    });
+  }
+  for (const { path, state } of status.files) {
+    if (state === 'modified') {
+      problems.push({
+        severity: 'error',
+        code: 'CF_FILE_MODIFIED',
+        message: `${path} was edited by hand`,
+        hint: `Move the change to ${OVERRIDES_SKILLS_DIR}/<skill-id>/SKILL.md, then \`git checkout -- ${path}\`.`,
+      });
+    } else if (state === 'missing') {
+      problems.push({ severity: 'error', code: 'CF_FILE_MISSING', message: `${path} is missing`, hint: 'Run `colletframe sync`.' });
+    } else if (state === 'foreign') {
+      problems.push({
+        severity: 'error',
+        code: 'CF_FILE_FOREIGN',
+        message: `${path} exists but is not managed by ColletFrame`,
+        hint: 'Move or delete the file, then run `colletframe sync`.',
+      });
+    } else if (state === 'outdated' || state === 'new' || state === 'removed') {
+      problems.push({
+        severity: 'warning',
+        code: 'CF_FILE_OUTDATED',
+        message: `${path} does not match ColletFrame ${status.running} (${state})`,
+        hint: 'Run `colletframe sync`.',
+      });
+    }
+  }
+  if (status.pendingMigrations.length > 0) {
+    problems.push({
+      severity: 'warning',
+      code: 'CF_MIGRATIONS_PENDING',
+      message: `Pending migrations: ${status.pendingMigrations.join(', ')}`,
+      hint: 'Run `colletframe sync`.',
+    });
+  }
+  const gitignore = readText(resolveIn(root, '.gitignore')) ?? '';
+  if (!gitignore.split(/\r?\n/).some((line) => line.trim() === `${REPOS_DIR}/` || line.trim() === `/${REPOS_DIR}/`)) {
+    problems.push({
+      severity: 'warning',
+      code: 'CF_REPOS_NOT_IGNORED',
+      message: `${REPOS_DIR}/ is not in .gitignore`,
+      hint: `Add "${REPOS_DIR}/" to .gitignore: local copies of target repositories must not be committed.`,
+    });
+  }
+  return { ok: !problems.some((p) => p.severity === 'error'), problems, status };
+}

@@ -1,0 +1,38 @@
+{
+  "name": "@colletframe/skills",
+  "version": "0.0.0",
+  "description": "Agent-neutral skills shipped with ColletFrame.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/colletframe/colletframe.git",
+    "directory": "packages/skills"
+  },
+  "homepage": "https://github.com/colletframe/colletframe#readme",
+  "engines": {
+    "node": ">=20"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist",
+    "!dist/**/*.tsbuildinfo",
+    "skills",
+    "README.md",
+    "NOTICE"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "dependencies": {
+    "@colletframe/core": "0.0.0"
+  }
+}
