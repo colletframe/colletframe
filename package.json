@@ -1,0 +1,28 @@
+{
+  "name": "colletframe-monorepo",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "build": "tsc -b packages/cli",
+    "clean": "node scripts/clean.mjs",
+    "typecheck": "tsc -b packages/cli",
+    "test": "vitest run",
+    "e2e": "node scripts/e2e.mjs",
+    "check": "npm run build && npm test && npm run e2e",
+    "changeset": "changeset",
+    "version-packages": "changeset version",
+    "release": "npm run build && changeset publish"
+  },
+  "devDependencies": {
+    "@changesets/cli": "3.1.0",
+    "@types/node": "26.6.11",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

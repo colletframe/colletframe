@@ -1,0 +1,42 @@
+name: Release
+
+# On every push to main, Changesets either opens a "Version packages" pull request
+# or, when that pull request is merged, publishes all @colletframe/* packages
+# to npm with provenance. In pre mode (.changeset/pre.json) releases go to the beta dist-tag.
+
+on:
+  push:
+    branches: [main]
+
+concurrency: release-${{ github.ref }}
+
+permissions:
+  contents: write
+  pull-requests: write
+  id-token: write # npm provenance and trusted publishing
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          registry-url: https://registry.npmjs.org
+      - run: npm ci
+      - run: npm run build
+      - run: npm test
+      - run: npm run e2e
+      - name: Version or publish
+        uses: changesets/action@v2
+        with:
+          version: npm run version-packages
+          publish: npm run release
+          title: Version packages
+          commit: Version packages
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          NPM_CONFIG_PROVENANCE: 'true'
