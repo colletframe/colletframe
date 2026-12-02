@@ -1,0 +1,222 @@
+import { resolve } from 'node:path';
+import {
+  CHANNELS,
+  ColletError,
+  LOCK_FILE,
+  checkForUpdate,
+  compareVersions,
+  doctorWorkspace,
+  fetchDistTags,
+  findWorkspaceRoot,
+  initWorkspace,
+  inspectWorkspace,
+  isMajorUpgrade,
+  isValidVersion,
+  parseVersion,
+  readConfig,
+  readLock,
+  readText,
+  resolveIn,
+  syncWorkspace,
+  writeLock,
+  writeText,
+  type Channel,
+  type Release,
+  type SyncReport,
+} from '@colletframe/core';
+import { flagBool, flagString, type ParsedArgs } from './args.js';
+import { runVersion } from './launcher.js';
+
+export interface Io {
+  cwd: string;
+  env: NodeJS.ProcessEnv;
+  out(text: string): void;
+  err(text: string): void;
+}
+
+export interface CommandResult {
+  exitCode: number;
+  /** Machine-readable result, printed as JSON with --json. */
+  data: unknown;
+  /** Human-readable lines. */
+  text: string[];
+}
+
+const RELEASES_URL = 'https://github.com/colletframe/colletframe/releases';
+
+function requireRoot(io: Io): string {
+  const root = findWorkspaceRoot(io.cwd);
+  if (!root) {
+    throw new ColletError('CF_NOT_WORKSPACE', `No ColletFrame workspace in ${io.cwd} or its parents`, {
+      hint: 'Run `colletframe init` in a new, empty repository for the workspace.',
+    });
+  }
+  return root;
+}
+
+function syncLines(report: SyncReport): string[] {
+  const lines = [`ColletFrame ${report.version}: ${report.written.length} file(s) written, ${report.deleted.length} removed, ${report.unchanged.length} unchanged.`];
+  for (const path of report.written) lines.push(`  + ${path}`);
+  for (const path of report.deleted) lines.push(`  - ${path}`);
+  for (const id of report.migrationsApplied) lines.push(`  migration ${id} applied`);
+  return lines;
+}
+
+export function initCommand(args: ParsedArgs, io: Io, release: Release): CommandResult {
+  const root = resolve(io.cwd, flagString(args, 'dir') ?? '.');
+  const agents = (args.flags.agent as string[] | undefined) ?? ['claude-code'];
+  const defaultChannel: Channel = (parseVersion(release.version)?.prerelease.length ?? 0) > 0 ? 'beta' : 'latest';
+  const channel = (flagString(args, 'channel') ?? defaultChannel) as Channel;
+  if (!(CHANNELS as readonly string[]).includes(channel)) {
+    throw new ColletError('CF_USAGE', `Unknown channel "${channel}"`, { hint: `Use one of: ${CHANNELS.join(', ')}.` });
+  }
+  const report = initWorkspace(root, release, { agents, channel });
+  return {
+    exitCode: 0,
+    data: { root, agents, channel, ...report },
+    text: [
+      `Created a ColletFrame workspace in ${root}.`,
+      ...syncLines(report),
+      '',
+      'Next: commit the workspace, then open your agent here and ask it to set up ColletFrame.',
+    ],
+  };
+}
+
+export async function statusCommand(_args: ParsedArgs, io: Io, release: Release): Promise<CommandResult> {
+  const root = requireRoot(io);
+  const status = inspectWorkspace(root, release);
+  const config = readConfig(root);
+  const update = config.updates.check ? await checkForUpdate(status.pinned, status.channel) : undefined;
+  const counts: Record<string, number> = {};
+  for (const file of status.files) counts[file.state] = (counts[file.state] ?? 0) + 1;
+  const text = [
+    `Workspace   ${status.root}`,
+    `Version     ${status.pinned}${status.running !== status.pinned ? ` (running ${status.running})` : ''}`,
+    `Channel     ${status.channel}`,
+    `Agents      ${status.agents.join(', ')}`,
+    `Files       ${Object.entries(counts).map(([state, n]) => `${n} ${state}`).join(', ') || 'none'}`,
+  ];
+  for (const file of status.files.filter((f) => f.state !== 'ok')) text.push(`  ${file.state.padEnd(8)} ${file.path}`);
+  if (status.pendingMigrations.length > 0) text.push(`Migrations  pending: ${status.pendingMigrations.join(', ')}`);
+  if (update) text.push(`Update      ${update.latest} is available on ${update.channel} — run \`colletframe update\``);
+  return { exitCode: 0, data: { ...status, update: update ?? null }, text };
+}
+
+export function doctorCommand(_args: ParsedArgs, io: Io, release: Release): CommandResult {
+  const root = requireRoot(io);
+  const report = doctorWorkspace(root, release);
+  const text = report.problems.length === 0 ? ['Everything is in order.'] : [];
+  for (const problem of report.problems) {
+    text.push(`${problem.severity === 'error' ? 'error' : 'warn '} ${problem.code}: ${problem.message}`);
+    if (problem.hint) text.push(`      ${problem.hint}`);
+  }
+  return { exitCode: report.ok ? 0 : 1, data: report, text };
+}
+
+export function syncCommand(args: ParsedArgs, io: Io, release: Release): CommandResult {
+  const root = requireRoot(io);
+  const report = syncWorkspace(root, release, { force: flagBool(args, 'force'), log: (m) => io.err(m) });
+  return { exitCode: 0, data: report, text: syncLines(report) };
+}
+
+/**
+ * Plans and applies an update. Without --yes it only prints the plan: the agent
+ * shows it to the human and applies it after an explicit approval.
+ */
+export async function updateCommand(args: ParsedArgs, io: Io, release: Release): Promise<CommandResult> {
+  const root = requireRoot(io);
+  const config = readConfig(root);
+  const lock = readLock(root);
+  const current = lock.colletframe;
+  const channel = (flagString(args, 'channel') ?? config.channel) as Channel;
+
+  let target = flagString(args, 'to');
+  if (target === undefined) {
+    const tags = await fetchDistTags();
+    target = tags?.[channel];
+    if (!target) {
+      throw new ColletError('CF_VERSION_NOT_FOUND', `Could not find the ${channel} version of ColletFrame`, {
+        hint: 'Check your network or pass the version explicitly: `colletframe update --to <version>`.',
+      });
+    }
+  }
+  if (!isValidVersion(target)) throw new ColletError('CF_USAGE', `"${target}" is not a version`, { hint: 'Example: --to 0.2.0' });
+
+  const order = compareVersions(target, current);
+  if (order === 0) {
+    return { exitCode: 0, data: { current, target, upToDate: true }, text: [`Already on ${current}.`] };
+  }
+  if (order < 0) {
+    throw new ColletError('CF_USAGE', `${target} is older than the installed ${current}`, {
+      hint: 'To go back, revert the commit that applied the update (`git revert <commit>`).',
+    });
+  }
+  const major = isMajorUpgrade(current, target);
+  const plan = {
+    current,
+    target,
+    channel,
+    major,
+    changelog: `${RELEASES_URL}`,
+    steps: [
+      `pin ${target} in ${LOCK_FILE}`,
+      `run ColletFrame ${target} sync: apply its migrations and regenerate framework files`,
+      'commit the result on a branch and open a pull request; roll back with git revert',
+    ],
+  };
+  const planText = [
+    `Update ColletFrame ${current} → ${target}${major ? ' (MAJOR: may change project data formats)' : ''}`,
+    `Changelog: ${plan.changelog}`,
+    ...plan.steps.map((step, i) => `  ${i + 1}. ${step}`),
+  ];
+  if (!flagBool(args, 'yes')) {
+    const apply = major ? '--yes --allow-major' : '--yes';
+    return {
+      exitCode: 0,
+      data: { applied: false, approvalRequired: true, plan },
+      text: [...planText, '', `Nothing changed. Re-run with ${apply} once the update is approved.`],
+    };
+  }
+  if (major && !flagBool(args, 'allow-major')) {
+    throw new ColletError('CF_MAJOR_UPDATE', `${current} → ${target} is a major update`, {
+      hint: 'Major updates need an explicit human decision. Re-run with --allow-major after the user agreed.',
+      details: plan,
+    });
+  }
+
+  const lockPath = resolveIn(root, LOCK_FILE);
+  const previousLock = readText(lockPath)!;
+  writeLock(root, { ...lock, colletframe: target });
+  try {
+    if (target === release.version) {
+      syncWorkspace(root, release, { log: (m) => io.err(m) });
+    } else {
+      // The child's report goes to stderr so that stdout stays one JSON document with --json.
+      const code = runVersion(target, ['sync'], root, io.env, { stdoutToStderr: true });
+      if (code !== 0) throw new ColletError('CF_DELEGATION_FAILED', `ColletFrame ${target} sync failed (exit ${code})`);
+    }
+  } catch (error) {
+    writeText(lockPath, previousLock);
+    throw error;
+  }
+  return {
+    exitCode: 0,
+    data: { applied: true, plan },
+    text: [...planText, '', `Updated to ${target}. Commit the changes on a branch and open a pull request.`],
+  };
+}
+
+export const HELP = `ColletFrame — an engineering process for AI-assisted development.
+
+Usage: colletframe <command> [options]
+
+Commands:
+  init      Create a workspace here (--dir <path>, --agent <id>, --channel latest|beta)
+  status    Show the pinned version, file state and available updates
+  doctor    Check the workspace and explain how to fix problems
+  sync      Regenerate framework files and apply migrations (--force discards hand edits)
+  update    Plan an update (--to <version>, --channel); apply with --yes (major: --allow-major)
+  version   Print the CLI version
+
+Every command accepts --json. The CLI always runs the version pinned in ${LOCK_FILE}.`;
