@@ -1,0 +1,37 @@
+name: Stage publish
+
+# One-off, run by hand: stages every @colletframe/* package at the version on main
+# with `npm stage publish`. A maintainer then approves each staged package on
+# npmjs.com with 2FA. Used for the first publish, because trusted publishing
+# (see release.yml) can only be configured for packages that already exist.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write # npm provenance
+
+jobs:
+  stage:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          registry-url: https://registry.npmjs.org
+      - run: npm --version
+      - run: npm ci
+      - run: npm run build
+      - run: npm test
+      - run: npm run e2e
+      - name: Stage packages
+        run: |
+          tag=$(node -p "require('./.changeset/pre.json').mode === 'pre' ? require('./.changeset/pre.json').tag : 'latest'" 2>/dev/null || echo latest)
+          echo "Staging with dist-tag $tag"
+          npm stage publish --workspaces --tag "$tag" --access public --provenance
+          npm stage list
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

@@ -1,8 +1,10 @@
 name: Release
 
-# On every push to main, Changesets either opens a "Version packages" pull request
-# or, when that pull request is merged, publishes all @colletframe/* packages
-# to npm with provenance. In pre mode (.changeset/pre.json) releases go to the beta dist-tag.
+# On every push to main, Changesets opens or updates a "Version packages" pull request
+# while there are unreleased changesets. Once that pull request is merged, the
+# Publish step releases every @colletframe/* version that is not on npm yet.
+# Publishing uses npm trusted publishing (OIDC): no npm token is stored in this
+# repository. In pre mode (.changeset/pre.json) releases go to the beta dist-tag.
 
 on:
   push:
@@ -11,9 +13,9 @@ on:
 concurrency: release-${{ github.ref }}
 
 permissions:
-  contents: write
-  pull-requests: write
-  id-token: write # npm provenance and trusted publishing
+  contents: write # release tags
+  pull-requests: write # the "Version packages" pull request
+  id-token: write # npm trusted publishing and provenance
 
 jobs:
   release:
@@ -24,19 +26,34 @@ jobs:
         with:
           node-version: 24
           cache: npm
-          registry-url: https://registry.npmjs.org
+      - name: Check npm supports trusted publishing
+        run: |
+          npm --version
+          node -e "const [a,b,c]=process.argv[1].split('.').map(Number); process.exit(a>11||(a===11&&(b>5||(b===5&&c>=1)))?0:1)" "$(npm --version)" \
+            || { echo '::error::Trusted publishing needs npm 11.5.1 or later.'; exit 1; }
       - run: npm ci
       - run: npm run build
       - run: npm test
       - run: npm run e2e
-      - name: Version or publish
+      - name: Version packages
+        id: changesets
         uses: changesets/action@v2
         with:
           version-script: npm run version-packages
-          publish-script: npm run release
           pr-title: Version packages
           commit-message: Version packages
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+      - name: Publish
+        if: steps.changesets.outputs.hasChangesets == 'false'
+        run: |
+          # Trusted publishing works only for packages that exist on npm. The first
+          # version of a new package goes through the "Stage publish" workflow.
+          if ! npm view @colletframe/cli name >/dev/null 2>&1; then
+            echo "::warning::@colletframe/cli is not on npm yet. Run the Stage publish workflow for the first publish."
+            exit 0
+          fi
+          npx changeset publish
+          git push origin --tags
+        env:
           NPM_CONFIG_PROVENANCE: 'true'

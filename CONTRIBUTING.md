@@ -16,6 +16,14 @@ npm run check    # build, tests and the acceptance scenario
 - Changing the behaviour of a shipped skill is a **minor** change, even if no code changed: it changes what agents do.
 - Never edit or remove a released migration. Add a new one instead.
 
+## Releases
+
+Maintainers release through GitHub Actions; nobody publishes from a laptop.
+
+1. Merged changesets make the Release workflow open a "Version packages" pull request.
+2. Merging it publishes every new `@colletframe/*` version with npm trusted publishing (OIDC) and provenance. The repository stores no npm token.
+3. A package that is not on npm yet cannot use trusted publishing. Run the **Stage publish** workflow by hand, approve the staged packages on npmjs.com with 2FA, then add a trusted publisher for each package (repository `colletframe/colletframe`, workflow `release.yml`).
+
 ## Developer Certificate of Origin
 
 Contributions are accepted under the [Developer Certificate of Origin](https://developercertificate.org/). Sign off every commit to certify that you wrote the change or have the right to submit it under the project license:
