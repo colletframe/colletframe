@@ -29,6 +29,10 @@ jobs:
       - run: npm run e2e
       - name: Stage packages
         run: |
+          if [ -z "$NODE_AUTH_TOKEN" ]; then
+            echo '::error::Set the NPM_TOKEN repository secret (a granular token with read and write access to @colletframe) before staging.'
+            exit 1
+          fi
           tag=$(node -p "require('./.changeset/pre.json').mode === 'pre' ? require('./.changeset/pre.json').tag : 'latest'" 2>/dev/null || echo latest)
           echo "Staging with dist-tag $tag"
           npm stage publish --workspaces --tag "$tag" --access public --provenance
