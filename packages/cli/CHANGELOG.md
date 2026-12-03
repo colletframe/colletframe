@@ -1,5 +1,14 @@
 # @colletframe/cli
 
+## 0.1.0-beta.1
+
+### Patch Changes
+
+- 1c84a8f: `colletframe --version` prints the version, like `colletframe version` and `-v`. It used to fail with "--version needs a value".
+- @colletframe/core@0.1.0-beta.1
+  - @colletframe/driver-claude-code@0.1.0-beta.1
+  - @colletframe/skills@0.1.0-beta.1
+
 ## 0.1.0-beta.0
 
 ### Minor Changes
