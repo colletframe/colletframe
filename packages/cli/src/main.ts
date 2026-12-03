@@ -14,12 +14,12 @@ export async function main(argv: string[], io: Io): Promise<number> {
     if (decision.warning) io.err(`warning: ${decision.warning}`);
 
     const args = parseArgs(argv);
-    if (flagBool(args, 'help') || args.command === 'help' || args.command === '-h') {
-      io.out(HELP);
+    if (flagBool(args, 'version') || args.command === 'version' || args.command === '-v') {
+      io.out(json ? JSON.stringify({ version: self }) : self);
       return 0;
     }
-    if (args.command === 'version' || args.command === '--version' || args.command === '-v') {
-      io.out(json ? JSON.stringify({ version: self }) : self);
+    if (flagBool(args, 'help') || args.command === 'help' || args.command === '-h') {
+      io.out(HELP);
       return 0;
     }
 
