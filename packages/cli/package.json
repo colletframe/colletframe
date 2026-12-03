@@ -1,6 +1,6 @@
 {
   "name": "@colletframe/cli",
-  "version": "0.0.0",
+  "version": "0.1.0-beta.0",
   "description": "ColletFrame CLI: install, update and check a ColletFrame workspace.",
   "license": "Apache-2.0",
   "type": "module",
@@ -35,8 +35,8 @@
     "colletframe": "./dist/bin.js"
   },
   "dependencies": {
-    "@colletframe/core": "0.0.0",
-    "@colletframe/skills": "0.0.0",
-    "@colletframe/driver-claude-code": "0.0.0"
+    "@colletframe/core": "0.1.0-beta.0",
+    "@colletframe/skills": "0.1.0-beta.0",
+    "@colletframe/driver-claude-code": "0.1.0-beta.0"
   }
 }
