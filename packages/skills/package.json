@@ -1,6 +1,6 @@
 {
   "name": "@colletframe/skills",
-  "version": "0.0.0",
+  "version": "0.1.0-beta.0",
   "description": "Agent-neutral skills shipped with ColletFrame.",
   "license": "Apache-2.0",
   "type": "module",
@@ -33,6 +33,6 @@
     "provenance": true
   },
   "dependencies": {
-    "@colletframe/core": "0.0.0"
+    "@colletframe/core": "0.1.0-beta.0"
   }
 }
