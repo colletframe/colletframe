@@ -7,7 +7,7 @@ export interface ParsedArgs {
 }
 
 const REPEATABLE = new Set(['agent']);
-const BOOLEAN = new Set(['json', 'yes', 'force', 'allow-major', 'help']);
+const BOOLEAN = new Set(['json', 'yes', 'force', 'allow-major', 'help', 'version']);
 
 /** `--key value`, `--key=value` and boolean `--flag`. */
 export function parseArgs(argv: string[]): ParsedArgs {

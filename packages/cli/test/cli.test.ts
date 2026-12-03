@@ -51,6 +51,17 @@ describe('launcher', () => {
 });
 
 describe('main', () => {
+  it('prints its version for the command and the usual flags', async () => {
+    const t = io(tmpdir());
+    for (const argv of [['version'], ['--version'], ['-v']]) {
+      expect(await main(argv, t.io)).toBe(0);
+      expect(t.out.pop()).toBe(selfVersion());
+    }
+    expect(await main(['--version', '--json'], t.io)).toBe(0);
+    expect(JSON.parse(t.out.pop()!)).toEqual({ version: selfVersion() });
+    expect(t.err).toEqual([]);
+  });
+
   it('reports errors as JSON for agents', async () => {
     const t = io(tmpdir());
     expect(await main(['status', '--json'], t.io)).toBe(1);
