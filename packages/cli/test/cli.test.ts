@@ -5,6 +5,8 @@ import { join } from 'node:path';
 import { parseArgs } from '../src/args.js';
 import { decideLaunch } from '../src/launcher.js';
 import { main } from '../src/main.js';
+import { selfVersion } from '../src/release.js';
+import { parseVersion } from '@colletframe/core';
 
 function workspaceAt(version: string): string {
   const root = mkdtempSync(join(tmpdir(), 'colletframe-cli-'));
@@ -68,9 +70,13 @@ describe('main', () => {
     const dir = mkdtempSync(join(tmpdir(), 'colletframe-main-'));
     const t = io(dir);
     await main(['init'], t.io);
-    expect(await main(['update', '--to', '0.0.1', '--json'], t.io)).toBe(0);
-    expect(JSON.parse(t.out.pop()!)).toMatchObject({ applied: false, approvalRequired: true, plan: { target: '0.0.1' } });
-    expect(await main(['update', '--to', '0.1.0', '--yes', '--json'], t.io)).toBe(1);
+    // Targets are relative to the CLI's own version, so the test survives releases.
+    const v = parseVersion(selfVersion())!;
+    const patch = `${v.major}.${v.minor}.${v.patch + 1}`;
+    const major = v.major === 0 ? `0.${v.minor + 1}.0` : `${v.major + 1}.0.0`;
+    expect(await main(['update', '--to', patch, '--json'], t.io)).toBe(0);
+    expect(JSON.parse(t.out.pop()!)).toMatchObject({ applied: false, approvalRequired: true, plan: { target: patch } });
+    expect(await main(['update', '--to', major, '--yes', '--json'], t.io)).toBe(1);
     expect(JSON.parse(t.out.pop()!)).toMatchObject({ error: { code: 'CF_MAJOR_UPDATE' } });
   });
 });
