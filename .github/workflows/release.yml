@@ -53,7 +53,19 @@ jobs:
             echo "::warning::@colletframe/cli is not on npm yet. Run the Stage publish workflow for the first publish."
             exit 0
           fi
+          version=$(node -p "require('./packages/cli/package.json').version")
+          if npm view "@colletframe/cli@$version" version >/dev/null 2>&1; then
+            echo "@colletframe/cli@$version is already on npm; nothing to publish."
+            exit 0
+          fi
           npx changeset publish
-          git push origin --tags
+          # Release tags are annotated, so git needs an identity. Changesets reports
+          # "Created git tags" even when git refuses, so check before pushing.
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          npx changeset tag
+          git rev-parse -q --verify "refs/tags/@colletframe/cli@$version" >/dev/null \
+            || { echo "::error::Tag @colletframe/cli@$version was not created."; exit 1; }
+          git push origin $(git tag -l "@colletframe/*@$version" | sed 's#^#refs/tags/#')
         env:
           NPM_CONFIG_PROVENANCE: 'true'
