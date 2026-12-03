@@ -1,5 +1,11 @@
 # @colletframe/skills
 
+## 0.1.0-beta.1
+
+### Patch Changes
+
+- @colletframe/core@0.1.0-beta.1
+
 ## 0.1.0-beta.0
 
 ### Minor Changes
