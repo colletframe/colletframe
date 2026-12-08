@@ -1,11 +1,13 @@
 import { existsSync, mkdirSync } from 'node:fs';
-import { CONFIG_FILE, LOCK_FILE, OVERRIDES_SKILLS_DIR, PROJECT_DIRS, REPOS_DIR, type Channel } from './constants.js';
+import { CONFIG_FILE, INSTRUCTIONS_OVERRIDE, LOCK_FILE, OVERRIDES_SKILLS_DIR, PROJECT_DIRS, type Channel } from './constants.js';
 import { defaultConfig, readConfig, writeConfig, type WorkspaceConfig } from './config.js';
 import { ColletError } from './errors.js';
 import { parseFrontmatter } from './frontmatter.js';
 import { readText, removeFile, resolveIn, sha256, writeText } from './fs-utils.js';
+import { ensureGitignore, missingIgnores } from './gitignore.js';
 import { emptyLock, readLock, writeLock, type Lock } from './lock.js';
-import type { GeneratedFile, ModelTier, Release, Skill } from './model.js';
+import type { GeneratedFile, ModelTier, Problem, Release, Skill } from './model.js';
+import { checkGitPolicy, checkKnowledge, checkTargets } from './project-files.js';
 
 /**
  * State of one framework-owned file:
@@ -55,6 +57,8 @@ export function applyOverrides(root: string, skills: Skill[]): Skill[] {
 /** Renders every framework-owned file the workspace should contain for this release. */
 export function renderWorkspaceFiles(root: string, config: WorkspaceConfig, release: Release): GeneratedFile[] {
   const skills = applyOverrides(root, release.skills);
+  const projectInstructions = readText(resolveIn(root, INSTRUCTIONS_OVERRIDE));
+  const context = projectInstructions === undefined ? {} : { projectInstructions };
   const files = new Map<string, string>();
   for (const agent of config.agents) {
     const driver = release.drivers.find((d) => d.id === agent);
@@ -63,7 +67,7 @@ export function renderWorkspaceFiles(root: string, config: WorkspaceConfig, rele
         hint: `Available agents: ${release.drivers.map((d) => d.id).join(', ')}. Fix "agents" in ${CONFIG_FILE}.`,
       });
     }
-    for (const file of driver.render(skills)) files.set(file.path, file.content);
+    for (const file of driver.render(skills, context)) files.set(file.path, file.content);
   }
   return [...files].map(([path, content]) => ({ path, content })).sort((a, b) => a.path.localeCompare(b.path));
 }
@@ -115,8 +119,8 @@ export function syncWorkspace(
   if (conflicts.length > 0 && !options.force) {
     throw new ColletError('CF_CONFLICT', `${conflicts.length} framework file(s) were changed by hand`, {
       hint:
-        `Move the changes to ${OVERRIDES_SKILLS_DIR}/<skill-id>/SKILL.md and restore the files from git, ` +
-        'or run again with --force to discard them.',
+        `Move skill changes to ${OVERRIDES_SKILLS_DIR}/<skill-id>/SKILL.md and additions to the agent instructions file ` +
+        `to ${INSTRUCTIONS_OVERRIDE}, restore the files from git, or run again with --force to discard them.`,
       details: conflicts,
     });
   }
@@ -155,15 +159,6 @@ export function syncWorkspace(
   lock.files = Object.fromEntries(desired.map((f) => [f.path, { owner: 'framework' as const, sha256: sha256(f.content) }]));
   writeLock(root, lock);
   return { version: release.version, written, deleted, unchanged, migrationsApplied };
-}
-
-function ensureGitignore(root: string): void {
-  const path = resolveIn(root, '.gitignore');
-  const current = readText(path) ?? '';
-  const entry = `${REPOS_DIR}/`;
-  if (current.split(/\r?\n/).some((line) => line.trim() === entry || line.trim() === `/${entry}`)) return;
-  const prefix = current === '' || current.endsWith('\n') ? current : `${current}\n`;
-  writeText(path, `${prefix}# Local copies of target repositories (ColletFrame)\n${entry}\n`);
 }
 
 /** Creates a workspace in `root` and installs `release` into it. */
@@ -230,13 +225,6 @@ export function inspectWorkspace(root: string, release: Release): WorkspaceStatu
   };
 }
 
-export interface Problem {
-  severity: 'error' | 'warning';
-  code: string;
-  message: string;
-  hint?: string;
-}
-
 export interface DoctorReport {
   ok: boolean;
   problems: Problem[];
@@ -271,7 +259,7 @@ export function doctorWorkspace(root: string, release: Release): DoctorReport {
         severity: 'error',
         code: 'CF_FILE_MODIFIED',
         message: `${path} was edited by hand`,
-        hint: `Move the change to ${OVERRIDES_SKILLS_DIR}/<skill-id>/SKILL.md, then \`git checkout -- ${path}\`.`,
+        hint: `Move the change to ${OVERRIDES_SKILLS_DIR}/<skill-id>/SKILL.md (or ${INSTRUCTIONS_OVERRIDE} for the instructions file), then \`git checkout -- ${path}\`.`,
       });
     } else if (state === 'missing') {
       problems.push({ severity: 'error', code: 'CF_FILE_MISSING', message: `${path} is missing`, hint: 'Run `colletframe sync`.' });
@@ -299,14 +287,15 @@ export function doctorWorkspace(root: string, release: Release): DoctorReport {
       hint: 'Run `colletframe sync`.',
     });
   }
-  const gitignore = readText(resolveIn(root, '.gitignore')) ?? '';
-  if (!gitignore.split(/\r?\n/).some((line) => line.trim() === `${REPOS_DIR}/` || line.trim() === `/${REPOS_DIR}/`)) {
+  const notIgnored = missingIgnores(root);
+  if (notIgnored.length > 0) {
     problems.push({
       severity: 'warning',
-      code: 'CF_REPOS_NOT_IGNORED',
-      message: `${REPOS_DIR}/ is not in .gitignore`,
-      hint: `Add "${REPOS_DIR}/" to .gitignore: local copies of target repositories must not be committed.`,
+      code: 'CF_LOCAL_FILES_NOT_IGNORED',
+      message: `Not in .gitignore: ${notIgnored.join(', ')}`,
+      hint: 'Add them to .gitignore: they belong to one developer and must not be committed.',
     });
   }
+  problems.push(...checkTargets(root), ...checkGitPolicy(root), ...checkKnowledge(root));
   return { ok: !problems.some((p) => p.severity === 'error'), problems, status };
 }

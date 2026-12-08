@@ -4,7 +4,9 @@ import { loadSkills, parseSkill } from '../src/index.js';
 describe('shipped skills', () => {
   it('loads and validates every skill', () => {
     const skills = loadSkills();
-    expect(skills.map((s) => s.id)).toContain('colletframe');
+    expect(skills.map((s) => s.id)).toEqual(
+      expect.arrayContaining(['colletframe', 'onboarding', 'target.add', 'conventions.setup', 'knowledge.setup', 'git.setup', 'task.new', 'task.done', 'task.reopen']),
+    );
     for (const skill of skills) {
       expect(skill.description.length).toBeGreaterThan(20);
       expect(skill.body).toMatch(/^# /);

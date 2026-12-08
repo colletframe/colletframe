@@ -3,7 +3,7 @@ export type ModelTier = 'fast' | 'balanced' | 'deep';
 
 /** A skill in the agent-neutral format. Drivers package it for a concrete agent. */
 export interface Skill {
-  /** Stable id, e.g. `colletframe` or `task.new`. Maps to the CLI command `colletframe task new`. */
+  /** Stable id, e.g. `colletframe` or `task.new`. */
   id: string;
   title: string;
   /** When the agent should use the skill. Drivers use it for agent-side discovery. */
@@ -22,10 +22,16 @@ export interface GeneratedFile {
 }
 
 /** Packages neutral skills for one agent. The only place that knows about a concrete agent. */
+export interface RenderContext {
+  /** Project additions for the agent instructions file, from `overrides/instructions.md`. */
+  projectInstructions?: string;
+}
+
 export interface AgentDriver {
   id: string;
   title: string;
-  render(skills: Skill[]): GeneratedFile[];
+  /** Renders the agent's files: packaged skills and the instructions file with the skill registry. */
+  render(skills: Skill[], context: RenderContext): GeneratedFile[];
 }
 
 export interface MigrationContext {
@@ -50,4 +56,12 @@ export interface Release {
   skills: Skill[];
   migrations: Migration[];
   drivers: AgentDriver[];
+}
+
+/** One finding of `doctor`, with a hint on how to fix it. */
+export interface Problem {
+  severity: 'error' | 'warning';
+  code: string;
+  message: string;
+  hint?: string;
 }
