@@ -28,6 +28,7 @@ You work by talking to the agent; the agent works through ColletFrame skills. Th
 | `target.add` | Connects a code repository or folder by its local path |
 | `conventions.setup` | Binds targets to conventions sets (backend, frontend, mobile, devops) |
 | `knowledge.setup` | Connects the source of truth: Atlassian through MCP, a local wiki or manual |
+| `tasks.setup` | Records how the team names its tasks in the committed `colletframe.tasks.json` |
 | `git.setup` | Asks, the first time it comes up, what the agent may do in git (commit, push, pull requests, merge) |
 | `task.new` | Starts a task from a ticket, a page or text in `tasks/active/<id>/` |
 | `task.done` | Checks a task is finished and moves it to `tasks/archive/` |

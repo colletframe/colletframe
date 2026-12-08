@@ -1,4 +1,4 @@
-import { GIT_POLICY_FILE, INSTRUCTIONS_OVERRIDE, KNOWLEDGE_FILE, TARGETS_FILE } from './constants.js';
+import { GIT_POLICY_FILE, INSTRUCTIONS_OVERRIDE, KNOWLEDGE_FILE, TARGETS_FILE, TASKS_FILE } from './constants.js';
 import type { RenderContext, Skill } from './model.js';
 
 export interface InstructionsOptions extends RenderContext {
@@ -12,6 +12,7 @@ const ORDER = [
   'target.add',
   'conventions.setup',
   'knowledge.setup',
+  'tasks.setup',
   'git.setup',
   'task.new',
   'task.done',
@@ -72,6 +73,7 @@ export function renderInstructions(skills: Skill[], options: InstructionsOptions
     `| \`${TARGETS_FILE}\` | this developer's targets: local paths of cloned repositories (not committed) | ${ref('target.add')}, ${ref('conventions.setup')} |`,
     `| \`${GIT_POLICY_FILE}\` | this developer's git policy (not committed) | ${ref('git.setup')} |`,
     `| \`${KNOWLEDGE_FILE}\` | the project's source of truth for documentation (committed) | ${ref('knowledge.setup')} |`,
+    `| \`${TASKS_FILE}\` | how the team names its tasks (committed) | ${ref('tasks.setup')} |`,
     `| \`conventions/<set>/\` | standards per direction: backend, frontend, mobile, devops | ${ref('conventions.setup')} |`,
     '| `collet.kb/rules/` | rules learned from the work | you, as described above |',
     '| `collet.kb/knowledge/` | product map: targets and the links between them | onboarding and tasks |',

@@ -7,7 +7,7 @@ tier: balanced
 
 # Start a task
 
-One task is one user story. Each task is worked on in its own folder, `tasks/active/<id>/`, and every later stage writes its artifacts there. Onboarding must be done first: if `colletframe.targets.json` or `colletframe.knowledge.json` is missing, run the `onboarding` skill.
+One task is one user story. Each task is worked on in its own folder, `tasks/active/<id>/`, and every later stage writes its artifacts there. Onboarding must be done first: if `colletframe.targets.json` or `colletframe.knowledge.json` is missing, run the `onboarding` skill. If `colletframe.tasks.json` is missing, run the `tasks.setup` skill before the first task.
 
 ## Steps
 
@@ -16,12 +16,17 @@ One task is one user story. Each task is worked on in its own folder, `tasks/act
    - a page of the local wiki: read it;
    - text in the conversation.
 2. **Check for a duplicate.** Look in `tasks/active/` and `tasks/archive/` for a task with the same source. If one is archived, offer the `task.reopen` skill instead. If the tracker shows someone else assigned to the issue, tell the human before going on.
-3. **Name the task** after the source, so it can be found in both places:
-   - Atlassian: `<KEY>-<short-name>`, for example `BILL-123-invoice-export`;
-   - local wiki: the page name, for example `invoice-export`;
-   - manual: `US-<nnn>-<short-name>`, with the next free number across `tasks/active/` and `tasks/archive/`, for example `US-007-invoice-export`.
+3. **Name the task** the way `colletframe.tasks.json` says. The team chose it; follow it and do not judge it.
+   - **Build the id** from `id.pattern`, replacing each placeholder and keeping any other text as written:
+     - `{key}` and `{number}`: with `fromTracker: keep` and a tracker issue, the issue's own key and number (`BILL-123`); otherwise `key` from the file and the next workspace number, padded to `number.padding` digits.
+     - `{slug}`: a short name for the task — propose a few lowercase English words joined by hyphens.
+     - `{date}`: today's local date, `YYYYMMDD`.
+   - **Next workspace number:** the largest number found after `<key>-` in the folder names of `tasks/active/` and `tasks/archive/` and in the task branches on the workspace remote (`git ls-remote --heads origin '<key>-*'`), plus one; `1` if there is none. If the remote cannot be reached, use the local folders only and tell the human so.
+   - With `pattern: null`, propose a name.
+   - **Show the id** and let the human accept it or type another one. With `fromTracker: own`, record the tracker id in the manifest's `source.ref`.
+   - Only the file system sets limits: if `tasks/active/<id>/` or `tasks/archive/<id>/` already exists, never overwrite it — say so and ask for another name; if the name cannot be a folder name on this system, say why and ask for another.
 
-   The short name is lowercase words joined by hyphens. Propose it; the human confirms.
+   The id never changes after the task is created: its folder and branches are named after it. If the scope changes later, the manifest's `title` changes, not the id.
 4. **Create the folder** from the templates below:
 
    ```

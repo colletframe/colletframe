@@ -1,6 +1,6 @@
 import { existsSync, statSync } from 'node:fs';
 import { isAbsolute, resolve } from 'node:path';
-import { GIT_POLICY_FILE, KNOWLEDGE_FILE, TARGETS_FILE } from './constants.js';
+import { GIT_POLICY_FILE, KNOWLEDGE_FILE, TARGETS_FILE, TASKS_FILE } from './constants.js';
 import { readText, resolveIn } from './fs-utils.js';
 import type { Problem } from './model.js';
 
@@ -12,6 +12,8 @@ import type { Problem } from './model.js';
 export const TARGET_KINDS = ['frontend', 'backend', 'mobile', 'infra', 'docs', 'other'] as const;
 export const GIT_LEVELS = ['allow', 'ask', 'never'] as const;
 export const KNOWLEDGE_ADAPTERS = ['atlassian-mcp', 'local-wiki', 'manual'] as const;
+export const TASK_ID_PLACEHOLDERS = ['key', 'number', 'slug', 'date'] as const;
+export const FROM_TRACKER = ['keep', 'own'] as const;
 
 export interface Target {
   id: string;
@@ -158,6 +160,46 @@ export function checkKnowledge(root: string): Problem[] {
     if (!existsSync(resolveIn(root, wiki))) {
       problems.push({ severity: 'error', code: 'CF_WIKI_MISSING', message: `Local wiki folder ${wiki}/ does not exist`, hint: fix });
     }
+  }
+  return problems;
+}
+
+/**
+ * Checks `colletframe.tasks.json` against its schema when it exists. How tasks are named is
+ * the team's choice: a missing file is not a problem, and task names are never judged.
+ */
+export function checkTasks(root: string): Problem[] {
+  const problems: Problem[] = [];
+  const fix = 'Ask the agent to fix it with the `tasks.setup` skill.';
+  const value = readJsonFile(root, TASKS_FILE, problems, 'CF_TASKS_INVALID', fix);
+  if (value === undefined || value === null) return problems;
+  const invalid = (message: string) => {
+    problems.push({ severity: 'error', code: 'CF_TASKS_INVALID', message: `${TASKS_FILE}: ${message}`, hint: fix });
+  };
+  if (!isObject(value) || typeof value.tasksVersion !== 'number' || !isObject(value.id)) {
+    invalid('expected { "tasksVersion": number, "id": { "pattern": ... } }');
+    return problems;
+  }
+  const { pattern, key, number, fromTracker } = value.id;
+  if (pattern !== null && typeof pattern !== 'string') invalid('id.pattern must be a string or null');
+  else if (typeof pattern === 'string') {
+    if (pattern.trim() === '') invalid('id.pattern must not be empty; use null to name every task by hand');
+    for (const [, name] of pattern.matchAll(/\{([^}]*)\}/g)) {
+      if (!(TASK_ID_PLACEHOLDERS as readonly string[]).includes(name!)) {
+        invalid(`id.pattern has an unknown placeholder {${name}}; use ${TASK_ID_PLACEHOLDERS.map((p) => `{${p}}`).join(', ')}`);
+      }
+    }
+    if (pattern.includes('{key}') && key === undefined) invalid('id.key is needed because id.pattern uses {key}');
+  }
+  if (key !== undefined && typeof key !== 'string') invalid('id.key must be a string');
+  if (number !== undefined) {
+    const padding = isObject(number) ? number.padding : undefined;
+    if (!isObject(number) || (padding !== undefined && !(Number.isInteger(padding) && (padding as number) >= 0))) {
+      invalid('id.number must be { "padding": <whole number, 0 or more> }');
+    }
+  }
+  if (fromTracker !== undefined && !(FROM_TRACKER as readonly unknown[]).includes(fromTracker)) {
+    invalid(`id.fromTracker must be one of ${FROM_TRACKER.join(', ')}`);
   }
   return problems;
 }
