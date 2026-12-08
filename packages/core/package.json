@@ -1,6 +1,6 @@
 {
   "name": "@colletframe/core",
-  "version": "0.1.0-beta.1",
+  "version": "0.1.0-beta.2",
   "description": "ColletFrame core: workspace config, lock file, file ownership, migrations.",
   "license": "Apache-2.0",
   "type": "module",
