@@ -17,7 +17,7 @@ Run the steps in order. A step whose result already exists is checked, not repea
 2. **Conventions** — run the `conventions.setup` skill. Done when every target has a `conventions` field whose set exists in `conventions/`, or the human chose to leave a target without one.
 3. **Source of truth** — run the `knowledge.setup` skill. Done when `colletframe.knowledge.json` exists and this developer's access to the source works.
 4. **Product map** — write or update `collet.kb/knowledge/targets.md`: one section per target (kind, stack, what it does) and the links between targets you found (APIs, contracts, events, shared packages). Use only what you read in the targets; mark guesses as guesses. This file is shared: if it exists, only add what is missing.
-5. **Check** — run `colletframe doctor --json` and fix what it reports with the skill named in each hint.
+5. **Check** — run `npx @colletframe/cli doctor --json` and fix what it reports with the skill named in each hint.
 
 ## Summary
 

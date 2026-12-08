@@ -22,7 +22,7 @@ A target is a local folder the workspace works with: usually an already cloned g
    - Show what you found and ask the human to confirm or correct it.
 6. **Write the file.** Create `colletframe.targets.json` from the template below, or append to the existing one. `id` is a short local name the human agrees to; `kind` is one of `frontend`, `backend`, `mobile`, `infra`, `docs`, `other`. Store only what cannot be read from the folder: do not store the remote, branch or stack. If a detected command had to be corrected, add it to the target explicitly (for example `"commands": { "test": "npm run test:unit" }`). Never store secrets.
 7. **Conventions.** Run the `conventions.setup` skill for the targets you added.
-8. **Summary.** Show what is connected and checked, and run `colletframe doctor --json`.
+8. **Summary.** Show what is connected and checked, and run `npx @colletframe/cli doctor --json`.
 
 ## Template
 

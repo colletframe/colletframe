@@ -42,7 +42,7 @@ export async function main(argv: string[], io: Io): Promise<number> {
         result = await updateCommand(args, io, release);
         break;
       default:
-        throw new ColletError('CF_USAGE', `Unknown command "${args.command}"`, { hint: 'Run `colletframe help`.' });
+        throw new ColletError('CF_USAGE', `Unknown command "${args.command}"`, { hint: 'Run `npx @colletframe/cli help`.' });
     }
     io.out(json ? JSON.stringify(result.data, null, 2) : result.text.join('\n'));
     return result.exitCode;

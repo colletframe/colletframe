@@ -39,19 +39,19 @@ Every file the agent writes â€” documentation, rules, task artifacts, commits â€
 ## How delivery works
 
 - **One workspace, many repositories.** ColletFrame is installed into a dedicated workspace repository. Code repositories are connected to it as targets and never contain ColletFrame files.
-- **The version is pinned in the workspace.** `colletframe.lock.json` records the version; the `colletframe` command always runs exactly that version, whatever is installed on a machine. The whole team runs the same version.
-- **Updates are pull requests.** `colletframe update` shows a plan; after approval (`--yes`) it pins the new version, applies data migrations and regenerates the agent files. You commit the result and review it like any change. To roll back, revert the commit.
-- **Framework files are never edited by hand.** Generated files are tracked by checksum. A hand edit is reported by `colletframe doctor` and is never overwritten silently. Change behaviour through `overrides/` instead.
+- **The version is pinned in the workspace.** `colletframe.lock.json` records the version; `npx @colletframe/cli` always runs exactly that version, whatever is installed on a machine. The whole team runs the same version.
+- **Updates are pull requests.** `npx @colletframe/cli update` shows a plan; after approval (`--yes`) it pins the new version, applies data migrations and regenerates the agent files. You commit the result and review it like any change. To roll back, revert the commit.
+- **Framework files are never edited by hand.** Generated files are tracked by checksum. A hand edit is reported by `npx @colletframe/cli doctor` and is never overwritten silently. Change behaviour through `overrides/` instead.
 
 ## Commands
 
 | Command | What it does |
 |---|---|
-| `colletframe init` | Create a workspace in the current directory |
-| `colletframe status` | Pinned version, file state, available updates |
-| `colletframe doctor` | Check the workspace and explain how to fix problems |
-| `colletframe sync` | Regenerate framework files and apply migrations for the pinned version |
-| `colletframe update` | Plan an update; apply it with `--yes` |
+| `npx @colletframe/cli init` | Create a workspace in the current directory |
+| `npx @colletframe/cli status` | Pinned version, file state, available updates |
+| `npx @colletframe/cli doctor` | Check the workspace and explain how to fix problems |
+| `npx @colletframe/cli sync` | Regenerate framework files and apply migrations for the pinned version |
+| `npx @colletframe/cli update` | Plan an update; apply it with `--yes` |
 
 Every command accepts `--json`. The primary user of the CLI is an agent: output is machine-readable, and errors carry a `code` and a `hint`.
 
