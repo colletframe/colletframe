@@ -1,17 +1,24 @@
 ---
 id: task.reopen
 title: Reopen a finished task
-description: Use when a finished task has to be picked up again — a bug was found or the requirements grew. Moves it from tasks/archive/ back to tasks/active/ and keeps its history.
+description: Use when a finished task has to be picked up again. Moves the task folder from tasks/archive/ back to tasks/active/ with the script shipped with this skill, and does nothing else.
 tier: fast
 ---
 
 # Reopen a task
 
+Which folder a task is in is all that says whether it is finished. Reopening a task is only a move: `tasks/archive/<id>/` becomes `tasks/active/<id>/`, whole and unchanged.
+
+Do not check the task, do not ask for a reason, and do not change any file of the task — not the manifest, not the requirements, not the knowledge base.
+
 ## Steps
 
-1. **Find the task** in `tasks/archive/<id>/`. If the human describes it instead of naming it, search the archived manifests and requirements and confirm the match.
-2. **Ask why** it is reopened, in one sentence, and from which stage work continues (for example requirements, if they grew; implementation, for a bug).
-3. **Move the folder** from `tasks/archive/<id>/` back to `tasks/active/<id>/` (`git mv` if tracked). Delete nothing: the artifacts of the previous cycle stay as they are.
-4. **Update the manifest:** `"status": "active"`, `"stage": "<stage to continue from>"`, remove `completed`, and add a history entry `{ "date": "<YYYY-MM-DD>", "event": "reopened", "reason": "<why>" }`. Each target's merged pull request stays recorded; new work gets a new branch and pull request.
-5. **New requirements.** If the requirements grew, add them to `requirements/source.md` under a dated heading and update `requirements/requirements.md`, marking what is new.
-6. **Report** where the task is and what comes next. Commit the move as far as the git policy allows (`git.setup` skill).
+1. **Find the task** in `tasks/archive/`. If the human describes it instead of naming it, look through the archived task folders and confirm the match; if several fit, ask which one.
+2. **Move it** with the script shipped with this skill, from the workspace root:
+
+   ```sh
+   node <this skill's folder>/scripts/move-task.mjs reopen <id>
+   ```
+
+   The script moves the folder whole and uses `git mv` when git tracks it, so history follows the files. If it reports an error (no such task, or a task with that name is already active), tell the human and stop.
+3. **Report** that the task is now in `tasks/active/<id>/`. Committing the move is a git action like any other: follow the git policy (`git.setup` skill).

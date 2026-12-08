@@ -8,6 +8,7 @@ const skill: Skill = {
   description: 'Use when the user starts a task: from a tracker ticket',
   tier: 'balanced',
   body: '# New task\n\nDo it.\n',
+  files: [],
   source: 'framework',
 };
 
@@ -39,6 +40,12 @@ describe('claude-code driver', () => {
     expect(claude).toContain('| `colletframe-task-new` | Use when the user starts a task: from a tracker ticket |');
     expect(claude.indexOf('\n| `colletframe-onboarding` |')).toBeLessThan(claude.indexOf('\n| `colletframe-task-new` |'));
     expect(claude).toContain('## Project additions\n\nTalk like a pirate.');
+  });
+
+  it('puts files shipped with a skill next to its instructions', () => {
+    const withFiles: Skill = { ...skill, files: [{ path: 'scripts/run.mjs', content: 'console.log(1);\n' }] };
+    const files = claudeCodeDriver.render([withFiles], {});
+    expect(files.find((f) => f.path === '.claude/skills/colletframe-task-new/scripts/run.mjs')?.content).toBe('console.log(1);\n');
   });
 
   it('is deterministic', () => {

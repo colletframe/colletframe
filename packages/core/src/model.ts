@@ -1,6 +1,15 @@
 /** Model tiers from the "Delegated Tasks, Right-sized Models" principle. */
 export type ModelTier = 'fast' | 'balanced' | 'deep';
 
+/**
+ * A file shipped next to a skill's instructions: a template, a script or a reference.
+ * `path` is relative to the skill folder, with forward slashes, e.g. `scripts/move-task.mjs`.
+ */
+export interface SkillFile {
+  path: string;
+  content: string;
+}
+
 /** A skill in the agent-neutral format. Drivers package it for a concrete agent. */
 export interface Skill {
   /** Stable id, e.g. `colletframe` or `task.new`. */
@@ -11,6 +20,8 @@ export interface Skill {
   tier: ModelTier;
   /** Markdown instructions for the agent. */
   body: string;
+  /** Files shipped with the skill besides its instructions. Delivered next to them by every driver. */
+  files: SkillFile[];
   /** Where the content came from: the framework or a project override. */
   source: 'framework' | 'override';
 }

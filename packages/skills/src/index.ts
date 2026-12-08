@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { join } from 'node:path';
-import { parseFrontmatter, type ModelTier, type Skill } from '@colletframe/core';
+import { join, relative } from 'node:path';
+import { parseFrontmatter, toPosix, type ModelTier, type Skill, type SkillFile } from '@colletframe/core';
 
 const TIERS: readonly ModelTier[] = ['fast', 'balanced', 'deep'];
 
@@ -24,8 +24,23 @@ export function parseSkill(source: string, origin: string): Skill {
     description: data.description!,
     tier: data.tier as ModelTier,
     body,
+    files: [],
     source: 'framework',
   };
+}
+
+/** Every file of a skill folder except its instructions, sorted by path. */
+export function loadSkillFiles(skillDir: string): SkillFile[] {
+  const walk = (dir: string): string[] =>
+    readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+      const path = join(dir, entry.name);
+      return entry.isDirectory() ? walk(path) : [path];
+    });
+  return walk(skillDir)
+    .map((path) => toPosix(relative(skillDir, path)))
+    .filter((path) => path !== 'SKILL.md')
+    .sort()
+    .map((path) => ({ path, content: readFileSync(join(skillDir, path), 'utf8') }));
 }
 
 /** Loads every shipped skill, sorted by id. */
@@ -36,7 +51,7 @@ export function loadSkills(dir: string = skillsDir): Skill[] {
       const path = join(dir, entry.name, 'SKILL.md');
       const skill = parseSkill(readFileSync(path, 'utf8'), path);
       if (skill.id !== entry.name) throw new Error(`${path}: id "${skill.id}" must match its folder name`);
-      return skill;
+      return { ...skill, files: loadSkillFiles(join(dir, entry.name)) };
     })
     .sort((a, b) => a.id.localeCompare(b.id));
 }
