@@ -14,12 +14,12 @@ describe('workspace lifecycle', () => {
     const root = tempDir();
     const report = initWorkspace(root, v1, { agents: ['test-agent'], channel: 'beta' });
     expect(report.written).toEqual(['.agent/hello.md', '.agent/legacy.md']);
-    for (const dir of ['targets', 'conventions', 'knowledge', 'tasks', 'overrides']) {
+    for (const dir of ['conventions', 'collet.kb/rules', 'collet.kb/knowledge', 'tasks/active', 'tasks/archive', 'overrides']) {
       expect(existsSync(join(root, dir, '.gitkeep'))).toBe(true);
     }
-    expect(read(join(root, '.gitignore'))).toContain('repos/');
+    expect(read(join(root, '.gitignore'))).toContain('colletframe.targets.json\ncolletframe.git.json\n');
     expect(readLock(root).colletframe).toBe('0.1.0');
-    expect(doctorWorkspace(root, v1)).toMatchObject({ ok: true, problems: [] });
+    expect(doctorWorkspace(root, v1)).toMatchObject({ ok: true, problems: [{ code: 'CF_NOT_ONBOARDED', severity: 'warning' }] });
   });
 
   it('refuses to init twice and rejects unknown agents', () => {
@@ -79,14 +79,14 @@ describe('update and rollback', () => {
     const root = tempDir();
     gitInit(root);
     initWorkspace(root, v1, { agents: ['test-agent'], channel: 'beta' });
-    write(join(root, 'knowledge/product.json'), '{"name":"billing"}\n');
+    write(join(root, 'collet.kb/knowledge/product.json'), '{"name":"billing"}\n');
     commitAll(root, 'install colletframe 0.1.0');
 
     const renameKnowledge: Migration = {
       id: '0002-knowledge-title',
-      description: 'Rename "name" to "title" in knowledge/product.json',
+      description: 'Rename "name" to "title" in collet.kb/knowledge/product.json',
       up({ root: dir }) {
-        const path = join(dir, 'knowledge/product.json');
+        const path = join(dir, 'collet.kb/knowledge/product.json');
         const data = JSON.parse(read(path)) as Record<string, unknown>;
         write(path, `${JSON.stringify({ title: data.name })}\n`);
       },
@@ -98,18 +98,18 @@ describe('update and rollback', () => {
     expect(report.written.sort()).toEqual(['.agent/fresh.md', '.agent/hello.md']);
     expect(report.deleted).toEqual(['.agent/legacy.md']);
     expect(readLock(root)).toMatchObject({ colletframe: '0.2.0', migrations: ['0002-knowledge-title'] });
-    expect(JSON.parse(read(join(root, 'knowledge/product.json')))).toEqual({ title: 'billing' });
+    expect(JSON.parse(read(join(root, 'collet.kb/knowledge/product.json')))).toEqual({ title: 'billing' });
     expect(doctorWorkspace(root, v2).ok).toBe(true);
     commitAll(root, 'update colletframe to 0.2.0');
 
     // Project data is never touched by an update apart from migrations.
-    expect(existsSync(join(root, 'tasks/.gitkeep'))).toBe(true);
+    expect(existsSync(join(root, 'tasks/active/.gitkeep'))).toBe(true);
 
     git(root, 'revert', '--no-edit', 'HEAD');
     expect(readLock(root).colletframe).toBe('0.1.0');
-    expect(JSON.parse(read(join(root, 'knowledge/product.json')))).toEqual({ name: 'billing' });
+    expect(JSON.parse(read(join(root, 'collet.kb/knowledge/product.json')))).toEqual({ name: 'billing' });
     expect(read(join(root, '.agent/legacy.md'))).toContain('Old skill.');
-    expect(doctorWorkspace(root, v1)).toMatchObject({ ok: true, problems: [] });
+    expect(doctorWorkspace(root, v1).ok).toBe(true);
   });
 
   it('reports a version mismatch when another version runs', () => {

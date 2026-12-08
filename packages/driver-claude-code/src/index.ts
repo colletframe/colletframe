@@ -1,4 +1,4 @@
-import { stringifyFrontmatter, type AgentDriver, type GeneratedFile, type Skill } from '@colletframe/core';
+import { renderInstructions, stringifyFrontmatter, type AgentDriver, type GeneratedFile, type Skill } from '@colletframe/core';
 
 /** Claude Code skill names: lowercase letters, digits and hyphens, namespaced with `colletframe`. */
 export function skillName(id: string): string {
@@ -18,12 +18,17 @@ function renderSkill(skill: Skill): GeneratedFile {
   };
 }
 
-/** Packages neutral skills as Claude Code project skills in `.claude/skills/`. */
+/**
+ * Packages neutral skills as Claude Code project skills in `.claude/skills/` and writes
+ * `CLAUDE.md` — the instructions Claude Code reads at the start of every session, with
+ * the start rules and the registry of every skill.
+ */
 export const claudeCodeDriver: AgentDriver = {
   id: 'claude-code',
   title: 'Claude Code',
-  render(skills) {
-    return skills.map(renderSkill);
+  render(skills, context) {
+    const instructions = { path: 'CLAUDE.md', content: renderInstructions(skills, { ...context, skillName }) };
+    return [instructions, ...skills.map(renderSkill)];
   },
 };
 
