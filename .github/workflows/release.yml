@@ -4,7 +4,9 @@ name: Release
 # while there are unreleased changesets. Once that pull request is merged, the
 # Publish step releases every @colletframe/* version that is not on npm yet.
 # Publishing uses npm trusted publishing (OIDC): no npm token is stored in this
-# repository. In pre mode (.changeset/pre.json) releases go to the beta dist-tag.
+# repository. In pre mode (.changeset/pre.json) releases go to the beta dist-tag;
+# before 1.0 the Move latest step also points latest at the newest version, since
+# there is no stable line yet.
 
 on:
   push:
@@ -26,11 +28,11 @@ jobs:
         with:
           node-version: 24
           cache: npm
-      - name: Check npm supports trusted publishing
+      - name: Use an npm that supports trusted publishing
+        # Publishing through OIDC needs npm 11.5.1+, dist-tag changes need 11.21.0+.
         run: |
+          npm install -g npm@^11.21.0
           npm --version
-          node -e "const [a,b,c]=process.argv[1].split('.').map(Number); process.exit(a>11||(a===11&&(b>5||(b===5&&c>=1)))?0:1)" "$(npm --version)" \
-            || { echo '::error::Trusted publishing needs npm 11.5.1 or later.'; exit 1; }
       - run: npm ci
       - run: npm run build
       - run: npm test
@@ -69,3 +71,21 @@ jobs:
           git push origin $(git tag -l "@colletframe/*@$version" | sed 's#^#refs/tags/#')
         env:
           NPM_CONFIG_PROVENANCE: 'true'
+      - name: Move latest (before 1.0)
+        if: steps.changesets.outputs.has-changesets == 'false'
+        run: |
+          version=$(node -p "require('./packages/cli/package.json').version")
+          case "$version" in 0.*) ;; *) echo "1.0 or later: latest follows stable releases only."; exit 0;; esac
+          for dir in packages/*/; do
+            name=$(node -p "require('./${dir}package.json').name")
+            if ! npm view "$name@$version" version >/dev/null 2>&1; then
+              echo "$name@$version is not on npm; leaving latest as is."
+              continue
+            fi
+            latest=$(npm view "$name" dist-tags.latest 2>/dev/null || true)
+            if [ "$latest" = "$version" ]; then
+              echo "$name: latest is already $version."
+            else
+              npm dist-tag add "$name@$version" latest
+            fi
+          done
