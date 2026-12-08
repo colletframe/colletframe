@@ -46,46 +46,14 @@ jobs:
           commit-message: Version packages
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      # Both steps are safe to re-run: they only do what is still missing for this
+      # version (unpublished packages, missing tags, latest not moved yet), and they
+      # wait for the registry to show a freshly published version before using it.
       - name: Publish
         if: steps.changesets.outputs.has-changesets == 'false'
-        run: |
-          # Trusted publishing works only for packages that exist on npm. The first
-          # version of a new package goes through the "Stage publish" workflow.
-          if ! npm view @colletframe/cli name >/dev/null 2>&1; then
-            echo "::warning::@colletframe/cli is not on npm yet. Run the Stage publish workflow for the first publish."
-            exit 0
-          fi
-          version=$(node -p "require('./packages/cli/package.json').version")
-          if npm view "@colletframe/cli@$version" version >/dev/null 2>&1; then
-            echo "@colletframe/cli@$version is already on npm; nothing to publish."
-            exit 0
-          fi
-          npx changeset publish
-          # Release tags are annotated, so git needs an identity. Changesets reports
-          # "Created git tags" even when git refuses, so check before pushing.
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          npx changeset tag
-          git rev-parse -q --verify "refs/tags/@colletframe/cli@$version" >/dev/null \
-            || { echo "::error::Tag @colletframe/cli@$version was not created."; exit 1; }
-          git push origin $(git tag -l "@colletframe/*@$version" | sed 's#^#refs/tags/#')
+        run: bash scripts/release.sh publish
         env:
           NPM_CONFIG_PROVENANCE: 'true'
       - name: Move latest (before 1.0)
         if: steps.changesets.outputs.has-changesets == 'false'
-        run: |
-          version=$(node -p "require('./packages/cli/package.json').version")
-          case "$version" in 0.*) ;; *) echo "1.0 or later: latest follows stable releases only."; exit 0;; esac
-          for dir in packages/*/; do
-            name=$(node -p "require('./${dir}package.json').name")
-            if ! npm view "$name@$version" version >/dev/null 2>&1; then
-              echo "$name@$version is not on npm; leaving latest as is."
-              continue
-            fi
-            latest=$(npm view "$name" dist-tags.latest 2>/dev/null || true)
-            if [ "$latest" = "$version" ]; then
-              echo "$name: latest is already $version."
-            else
-              npm dist-tag add "$name@$version" latest
-            fi
-          done
+        run: bash scripts/release.sh move-latest

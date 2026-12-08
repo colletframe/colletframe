@@ -24,6 +24,7 @@ Maintainers release through GitHub Actions; nobody publishes from a laptop.
 2. Merging it publishes every new `@colletframe/*` version with npm trusted publishing (OIDC) and provenance. The repository stores no npm token.
 3. A package that is not on npm yet cannot use trusted publishing. Run the **Stage publish** workflow by hand, approve the staged packages on npmjs.com with 2FA, then add a trusted publisher for each package (repository `colletframe/colletframe`, workflow `release.yml`).
 4. Before 1.0 the Release workflow also moves the `latest` dist-tag to each new version. The trusted publisher of every package must allow `npm dist-tag` for that.
+5. Every release step is safe to re-run: it publishes only missing versions, pushes only missing tags and waits for npm to show a new version before moving `latest`. If a release stops halfway, re-run the Release workflow.
 
 ## Developer Certificate of Origin
 
