@@ -1,6 +1,6 @@
 {
   "name": "@colletframe/driver-claude-code",
-  "version": "0.1.0-beta.1",
+  "version": "0.1.0-beta.2",
   "description": "ColletFrame driver for Claude Code: packages neutral skills into Claude Code skills.",
   "license": "Apache-2.0",
   "type": "module",
@@ -32,6 +32,6 @@
     "provenance": true
   },
   "dependencies": {
-    "@colletframe/core": "0.1.0-beta.1"
+    "@colletframe/core": "0.1.0-beta.2"
   }
 }
