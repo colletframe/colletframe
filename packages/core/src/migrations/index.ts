@@ -1,18 +1,24 @@
-import { existsSync, mkdirSync } from 'node:fs';
-import { PROJECT_DIRS } from '../constants.js';
-import { resolveIn } from '../fs-utils.js';
+import { existsSync, mkdirSync, readdirSync, renameSync, rmSync } from 'node:fs';
+import { resolveIn, writeText } from '../fs-utils.js';
+import { ensureGitignore } from '../gitignore.js';
 import type { Migration } from '../model.js';
+
+/** Entries of a folder other than `.gitkeep`; empty if the folder does not exist. */
+function contents(path: string): string[] {
+  return existsSync(path) ? readdirSync(path).filter((name) => name !== '.gitkeep') : [];
+}
 
 /**
  * Data migrations shipped with this version, in order. A migration is never
  * edited or removed after release: workspaces record applied ids in the lock file.
+ * Migrations do not depend on constants that may change later.
  */
 export const migrations: Migration[] = [
   {
     id: '0001-workspace-layout',
     description: 'Create the project-owned workspace folders.',
     up({ root, log }) {
-      for (const dir of PROJECT_DIRS) {
+      for (const dir of ['targets', 'conventions', 'knowledge', 'tasks', 'overrides']) {
         const path = resolveIn(root, dir);
         if (!existsSync(path)) {
           mkdirSync(path, { recursive: true });
@@ -21,4 +27,51 @@ export const migrations: Migration[] = [
       }
     },
   },
+  {
+    id: '0002-feature-workspace-layout',
+    description:
+      'Move to the feature workspace layout: collet.kb/ for rules and knowledge, tasks/active and tasks/archive, ' +
+      'per-developer targets and git policy files in .gitignore instead of targets/ and repos/.',
+    up({ root, log }) {
+      for (const dir of ['conventions', 'collet.kb/rules', 'collet.kb/knowledge', 'tasks/active', 'tasks/archive', 'overrides']) {
+        const keep = resolveIn(root, `${dir}/.gitkeep`);
+        if (!existsSync(keep)) {
+          writeText(keep, '');
+          log(`created ${dir}/`);
+        }
+      }
+
+      const moveAll = (from: string, to: string, skip: string[] = []) => {
+        for (const name of contents(resolveIn(root, from))) {
+          if (skip.includes(name)) continue;
+          const target = resolveIn(root, `${to}/${name}`);
+          if (existsSync(target)) {
+            log(`kept ${from}/${name}: ${to}/${name} already exists`);
+            continue;
+          }
+          renameSync(resolveIn(root, `${from}/${name}`), target);
+          log(`moved ${from}/${name} to ${to}/${name}`);
+        }
+      };
+      const removeIfEmpty = (dir: string) => {
+        const path = resolveIn(root, dir);
+        if (existsSync(path) && contents(path).length === 0) {
+          rmSync(path, { recursive: true, force: true });
+          log(`removed ${dir}/`);
+        }
+      };
+
+      moveAll('knowledge', 'collet.kb/knowledge');
+      removeIfEmpty('knowledge');
+      moveAll('tasks', 'tasks/active', ['active', 'archive']);
+      rmSync(resolveIn(root, 'tasks/.gitkeep'), { force: true });
+
+      if (contents(resolveIn(root, 'targets')).length > 0) {
+        log('targets/ is not empty: connect the targets again with the target.add skill, then delete targets/');
+      } else removeIfEmpty('targets');
+
+      for (const entry of ensureGitignore(root)) log(`added ${entry} to .gitignore`);
+    },
+  },
 ];
+

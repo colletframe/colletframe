@@ -4,7 +4,7 @@
 
 ColletFrame turns work with AI coding agents (Claude Code, GitHub Copilot, Cursor and others) into a reproducible workflow: stages, artifacts, quality gates and conventions that grow with every code review. It lives in its own workspace repository and drives a feature across all of your product's repositories — frontend, backend, mobile, deployment.
 
-> **Status: early development.** This repository currently contains the delivery skeleton: installing a workspace, pinning its version, updating and rolling back. The workflow itself comes next.
+> **Status: early development.** ColletFrame installs into a workspace, pins its version, updates and rolls back, onboards the workspace and runs the task lifecycle (start, finish, reopen). The workflow stages (planning, implementation, review) come next.
 
 ## Quick start
 
@@ -16,7 +16,25 @@ npx @colletframe/cli init
 git add -A && git commit -m "Install ColletFrame"
 ```
 
-Then open your agent in the workspace and ask it to set up ColletFrame.
+Then open your agent in the workspace. ColletFrame generates the agent's instructions file (`CLAUDE.md` for Claude Code), so the agent starts onboarding by itself: it connects your already cloned repositories as targets, sets up conventions and connects the source of truth for documentation.
+
+## Working through skills
+
+You work by talking to the agent; the agent works through ColletFrame skills. The CLI only manages delivery.
+
+| Skill | What it does |
+|---|---|
+| `onboarding` | Sets the workspace up for you: targets, conventions, source of truth |
+| `target.add` | Connects a code repository or folder by its local path |
+| `conventions.setup` | Binds targets to conventions sets (backend, frontend, mobile, devops) |
+| `knowledge.setup` | Connects the source of truth: Atlassian through MCP, a local wiki or manual |
+| `git.setup` | Asks, the first time it comes up, what the agent may do in git (commit, push, pull requests, merge) |
+| `task.new` | Starts a task from a ticket, a page or text in `tasks/active/<id>/` |
+| `task.done` | Checks a task is finished and moves it to `tasks/archive/` |
+| `task.reopen` | Brings a finished task back to `tasks/active/` |
+| `colletframe` | Version, health and updates of the installation |
+
+Every file the agent writes — documentation, rules, task artifacts, commits — is in English, whatever language you talk to it in.
 
 ## How delivery works
 
@@ -42,13 +60,16 @@ Every command accepts `--json`. The primary user of the CLI is an agent: output 
 ```
 colletframe.json          workspace configuration (project-owned)
 colletframe.lock.json     pinned version, generated files, applied migrations (framework-owned)
-targets/                  connected code repositories
-conventions/              team conventions
-knowledge/                product knowledge
-tasks/                    task artifacts
-overrides/                local changes to shipped skills
-.claude/                  generated agent files
-repos/                    local copies of targets (not committed)
+colletframe.knowledge.json  source of truth for documentation (project-owned, committed)
+colletframe.targets.json  your targets: local paths of cloned repositories (yours, not committed)
+colletframe.git.json      what the agent may do in git for you (yours, not committed)
+conventions/              team conventions per direction
+collet.kb/rules/          rules learned from working with you
+collet.kb/knowledge/      product map
+tasks/active/             tasks in progress
+tasks/archive/            finished tasks
+overrides/                local changes to shipped skills and instructions
+CLAUDE.md, .claude/       generated agent files
 ```
 
 ## Repository layout

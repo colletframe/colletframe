@@ -2,13 +2,29 @@
 export const CONFIG_FILE = 'colletframe.json';
 export const LOCK_FILE = 'colletframe.lock.json';
 
-/** Project-owned folders created by `init`. Updates never touch their contents. */
-export const PROJECT_DIRS = ['targets', 'conventions', 'knowledge', 'tasks', 'overrides'] as const;
+/** This developer's targets: local paths of already cloned repositories. Never committed. */
+export const TARGETS_FILE = 'colletframe.targets.json';
+/** This developer's git policy: what the agent may do in git. Never committed. */
+export const GIT_POLICY_FILE = 'colletframe.git.json';
+/** The project's source of truth for documentation. Shared and committed. */
+export const KNOWLEDGE_FILE = 'colletframe.knowledge.json';
 
-/** Local copies of target repositories. Never committed. */
-export const REPOS_DIR = 'repos';
+/** Per-developer files that `init` adds to `.gitignore`. */
+export const LOCAL_FILES = [TARGETS_FILE, GIT_POLICY_FILE] as const;
+
+/** Project-owned folders created by `init`. Updates never touch their contents. */
+export const PROJECT_DIRS = [
+  'conventions',
+  'collet.kb/rules',
+  'collet.kb/knowledge',
+  'tasks/active',
+  'tasks/archive',
+  'overrides',
+] as const;
 
 export const OVERRIDES_SKILLS_DIR = 'overrides/skills';
+/** Project additions appended to the generated agent instructions file. */
+export const INSTRUCTIONS_OVERRIDE = 'overrides/instructions.md';
 
 export const CONFIG_VERSION = 1;
 export const LOCK_VERSION = 1;
