@@ -27,7 +27,7 @@ export function parseArgs(argv: string[]): ParsedArgs {
     else {
       const next = argv[i + 1];
       if (next === undefined || next.startsWith('--')) {
-        throw new ColletError('CF_USAGE', `--${key} needs a value`, { hint: 'Run `colletframe help`.' });
+        throw new ColletError('CF_USAGE', `--${key} needs a value`, { hint: 'Run `npx @colletframe/cli help`.' });
       }
       value = next;
       i++;

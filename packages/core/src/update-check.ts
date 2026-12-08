@@ -57,7 +57,7 @@ export function defaultCacheDir(): string {
 
 /**
  * Non-blocking daily check for a newer version on the workspace channel.
- * Only informs: updates are always applied by a human-approved `colletframe update`.
+ * Only informs: updates are always applied by a human-approved `npx @colletframe/cli update`.
  */
 export async function checkForUpdate(
   current: string,
