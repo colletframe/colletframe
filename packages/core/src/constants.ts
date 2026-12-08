@@ -8,6 +8,8 @@ export const TARGETS_FILE = 'colletframe.targets.json';
 export const GIT_POLICY_FILE = 'colletframe.git.json';
 /** The project's source of truth for documentation. Shared and committed. */
 export const KNOWLEDGE_FILE = 'colletframe.knowledge.json';
+/** How the team names its tasks. Shared and committed. */
+export const TASKS_FILE = 'colletframe.tasks.json';
 
 /** Per-developer files that `init` adds to `.gitignore`. */
 export const LOCAL_FILES = [TARGETS_FILE, GIT_POLICY_FILE] as const;
