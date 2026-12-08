@@ -56,7 +56,7 @@ export function readLock(root: string): Lock {
   const value = readJson<unknown>(resolveIn(root, LOCK_FILE));
   if (value === undefined) {
     throw new ColletError('CF_NOT_WORKSPACE', `No ${LOCK_FILE} in ${root}`, {
-      hint: 'Run `colletframe init` to create a workspace.',
+      hint: 'Run `npx @colletframe/cli init` to create a workspace.',
     });
   }
   return validateLock(value);

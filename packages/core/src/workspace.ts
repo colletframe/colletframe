@@ -169,7 +169,7 @@ export function initWorkspace(
 ): SyncReport {
   if (existsSync(resolveIn(root, LOCK_FILE)) || existsSync(resolveIn(root, CONFIG_FILE))) {
     throw new ColletError('CF_ALREADY_INITIALIZED', `${root} is already a ColletFrame workspace`, {
-      hint: 'Use `colletframe status` to inspect it or `colletframe update` to change the version.',
+      hint: 'Use `npx @colletframe/cli status` to inspect it or `npx @colletframe/cli update` to change the version.',
     });
   }
   const known = release.drivers.map((d) => d.id);
@@ -250,7 +250,7 @@ export function doctorWorkspace(root: string, release: Release): DoctorReport {
       severity: 'error',
       code: 'CF_VERSION_MISMATCH',
       message: `Workspace is pinned to ${status.pinned}, but ColletFrame ${status.running} is running`,
-      hint: 'Run commands through `colletframe`, which starts the pinned version automatically.',
+      hint: 'Run commands through `npx @colletframe/cli`, which starts the pinned version automatically.',
     });
   }
   for (const { path, state } of status.files) {
@@ -262,20 +262,20 @@ export function doctorWorkspace(root: string, release: Release): DoctorReport {
         hint: `Move the change to ${OVERRIDES_SKILLS_DIR}/<skill-id>/SKILL.md (or ${INSTRUCTIONS_OVERRIDE} for the instructions file), then \`git checkout -- ${path}\`.`,
       });
     } else if (state === 'missing') {
-      problems.push({ severity: 'error', code: 'CF_FILE_MISSING', message: `${path} is missing`, hint: 'Run `colletframe sync`.' });
+      problems.push({ severity: 'error', code: 'CF_FILE_MISSING', message: `${path} is missing`, hint: 'Run `npx @colletframe/cli sync`.' });
     } else if (state === 'foreign') {
       problems.push({
         severity: 'error',
         code: 'CF_FILE_FOREIGN',
         message: `${path} exists but is not managed by ColletFrame`,
-        hint: 'Move or delete the file, then run `colletframe sync`.',
+        hint: 'Move or delete the file, then run `npx @colletframe/cli sync`.',
       });
     } else if (state === 'outdated' || state === 'new' || state === 'removed') {
       problems.push({
         severity: 'warning',
         code: 'CF_FILE_OUTDATED',
         message: `${path} does not match ColletFrame ${status.running} (${state})`,
-        hint: 'Run `colletframe sync`.',
+        hint: 'Run `npx @colletframe/cli sync`.',
       });
     }
   }
@@ -284,7 +284,7 @@ export function doctorWorkspace(root: string, release: Release): DoctorReport {
       severity: 'warning',
       code: 'CF_MIGRATIONS_PENDING',
       message: `Pending migrations: ${status.pendingMigrations.join(', ')}`,
-      hint: 'Run `colletframe sync`.',
+      hint: 'Run `npx @colletframe/cli sync`.',
     });
   }
   const notIgnored = missingIgnores(root);

@@ -48,7 +48,7 @@ function requireRoot(io: Io): string {
   const root = findWorkspaceRoot(io.cwd);
   if (!root) {
     throw new ColletError('CF_NOT_WORKSPACE', `No ColletFrame workspace in ${io.cwd} or its parents`, {
-      hint: 'Run `colletframe init` in a new, empty repository for the workspace.',
+      hint: 'Run `npx @colletframe/cli init` in a new, empty repository for the workspace.',
     });
   }
   return root;
@@ -99,7 +99,7 @@ export async function statusCommand(_args: ParsedArgs, io: Io, release: Release)
   ];
   for (const file of status.files.filter((f) => f.state !== 'ok')) text.push(`  ${file.state.padEnd(8)} ${file.path}`);
   if (status.pendingMigrations.length > 0) text.push(`Migrations  pending: ${status.pendingMigrations.join(', ')}`);
-  if (update) text.push(`Update      ${update.latest} is available on ${update.channel} — run \`colletframe update\``);
+  if (update) text.push(`Update      ${update.latest} is available on ${update.channel} — run \`npx @colletframe/cli update\``);
   return { exitCode: 0, data: { ...status, update: update ?? null }, text };
 }
 
@@ -137,7 +137,7 @@ export async function updateCommand(args: ParsedArgs, io: Io, release: Release):
     target = tags?.[channel];
     if (!target) {
       throw new ColletError('CF_VERSION_NOT_FOUND', `Could not find the ${channel} version of ColletFrame`, {
-        hint: 'Check your network or pass the version explicitly: `colletframe update --to <version>`.',
+        hint: 'Check your network or pass the version explicitly: `npx @colletframe/cli update --to <version>`.',
       });
     }
   }
@@ -209,7 +209,7 @@ export async function updateCommand(args: ParsedArgs, io: Io, release: Release):
 
 export const HELP = `ColletFrame — an engineering process for AI-assisted development.
 
-Usage: colletframe <command> [options]
+Usage: npx @colletframe/cli <command> [options]
 
 Commands:
   init      Create a workspace here (--dir <path>, --agent <id>, --channel latest|beta)
