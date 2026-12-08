@@ -1,6 +1,6 @@
-import { existsSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, statSync } from 'node:fs';
 import { isAbsolute, resolve } from 'node:path';
-import { GIT_POLICY_FILE, KNOWLEDGE_FILE, TARGETS_FILE } from './constants.js';
+import { APPLICATION_RULES_DIR, GIT_POLICY_FILE, KNOWLEDGE_FILE, PROCESS_RULES_DIR, RULES_DIR, TARGETS_FILE } from './constants.js';
 import { readText, resolveIn } from './fs-utils.js';
 import type { Problem } from './model.js';
 
@@ -160,4 +160,25 @@ export function checkKnowledge(root: string): Problem[] {
     }
   }
   return problems;
+}
+
+/** Rules must lie in process/ or application/; a rule directly in collet.kb/rules/ has not been sorted yet. */
+export function checkRules(root: string): Problem[] {
+  const dir = resolveIn(root, RULES_DIR);
+  if (!existsSync(dir)) return [];
+  const unsorted = readdirSync(dir, { withFileTypes: true })
+    .filter((entry) => entry.isFile() && entry.name !== '.gitkeep')
+    .map((entry) => entry.name)
+    .sort();
+  if (unsorted.length === 0) return [];
+  return [
+    {
+      severity: 'warning',
+      code: 'CF_RULES_UNSORTED',
+      message: `${unsorted.length} rule(s) lie directly in ${RULES_DIR}/: ${unsorted.join(', ')}`,
+      hint:
+        `Sort them: for each rule, propose to the human whether it is a process rule (how we work, ${PROCESS_RULES_DIR}/) ` +
+        `or an application rule (what the application uses or does, ${APPLICATION_RULES_DIR}/), and move it once the human approves.`,
+    },
+  ];
 }

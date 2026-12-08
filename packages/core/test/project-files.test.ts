@@ -2,7 +2,7 @@ import { existsSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { migrations } from '../src/migrations/index.js';
-import { checkGitPolicy, checkKnowledge, checkTargets } from '../src/project-files.js';
+import { checkGitPolicy, checkKnowledge, checkRules, checkTargets } from '../src/project-files.js';
 import { writeText as write } from '../src/fs-utils.js';
 import { read, tempDir } from './helpers.js';
 
@@ -57,6 +57,41 @@ describe('git policy and knowledge files', () => {
     expect(checkKnowledge(root)).toEqual([]);
     write(join(root, 'colletframe.knowledge.json'), JSON.stringify({ knowledgeVersion: 1, source: { adapter: 'notion' } }));
     expect(codes(checkKnowledge(root))).toEqual(['CF_KNOWLEDGE_INVALID']);
+  });
+});
+
+describe('rules folders', () => {
+  it('are quiet when every rule is sorted and warn about rules left directly in collet.kb/rules/', () => {
+    const root = tempDir();
+    expect(checkRules(root)).toEqual([]);
+    write(join(root, 'collet.kb/rules/.gitkeep'), '');
+    write(join(root, 'collet.kb/rules/process/use-npx.md'), '# Use npx\n');
+    write(join(root, 'collet.kb/rules/application/esm-only.md'), '# ESM only\n');
+    write(join(root, 'collet.kb/rules/inbox/later.md'), '# Later\n');
+    expect(checkRules(root)).toEqual([]);
+    write(join(root, 'collet.kb/rules/b-rule.md'), '# B\n');
+    write(join(root, 'collet.kb/rules/a-rule.md'), '# A\n');
+    const problems = checkRules(root);
+    expect(codes(problems)).toEqual(['CF_RULES_UNSORTED']);
+    expect(problems[0]!.severity).toBe('warning');
+    expect(problems[0]!.message).toContain('a-rule.md, b-rule.md');
+    expect(problems[0]!.hint).toContain('the human approves');
+  });
+});
+
+describe('migration 0003-rules-folders', () => {
+  it('creates process/ and application/ and moves no rule', () => {
+    const root = tempDir();
+    write(join(root, 'collet.kb/rules/.gitkeep'), '');
+    write(join(root, 'collet.kb/rules/old.md'), '# Old\n');
+    const log: string[] = [];
+    migrations.find((m) => m.id === '0003-rules-folders')!.up({ root, log: (m) => log.push(m) });
+    expect(existsSync(join(root, 'collet.kb/rules/process/.gitkeep'))).toBe(true);
+    expect(existsSync(join(root, 'collet.kb/rules/application/.gitkeep'))).toBe(true);
+    expect(existsSync(join(root, 'collet.kb/rules/.gitkeep'))).toBe(false);
+    expect(read(join(root, 'collet.kb/rules/old.md'))).toBe('# Old\n');
+    expect(log).toEqual(['created collet.kb/rules/process/', 'created collet.kb/rules/application/']);
+    expect(codes(checkRules(root))).toEqual(['CF_RULES_UNSORTED']);
   });
 });
 

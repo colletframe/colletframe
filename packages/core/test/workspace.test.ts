@@ -14,7 +14,7 @@ describe('workspace lifecycle', () => {
     const root = tempDir();
     const report = initWorkspace(root, v1, { agents: ['test-agent'], channel: 'beta' });
     expect(report.written).toEqual(['.agent/hello.md', '.agent/legacy.md']);
-    for (const dir of ['conventions', 'collet.kb/rules', 'collet.kb/knowledge', 'tasks/active', 'tasks/archive', 'overrides']) {
+    for (const dir of ['conventions', 'collet.kb/rules/process', 'collet.kb/rules/application', 'collet.kb/knowledge', 'tasks/active', 'tasks/archive', 'overrides']) {
       expect(existsSync(join(root, dir, '.gitkeep'))).toBe(true);
     }
     expect(read(join(root, '.gitignore'))).toContain('colletframe.targets.json\ncolletframe.git.json\n');

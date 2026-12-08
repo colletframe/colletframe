@@ -15,12 +15,18 @@ export const LOCAL_FILES = [TARGETS_FILE, GIT_POLICY_FILE] as const;
 /** Project-owned folders created by `init`. Updates never touch their contents. */
 export const PROJECT_DIRS = [
   'conventions',
-  'collet.kb/rules',
+  'collet.kb/rules/process',
+  'collet.kb/rules/application',
   'collet.kb/knowledge',
   'tasks/active',
   'tasks/archive',
   'overrides',
 ] as const;
+
+/** Rules learned from the work: how we work, and what the application uses or does. */
+export const RULES_DIR = 'collet.kb/rules';
+export const PROCESS_RULES_DIR = 'collet.kb/rules/process';
+export const APPLICATION_RULES_DIR = 'collet.kb/rules/application';
 
 export const OVERRIDES_SKILLS_DIR = 'overrides/skills';
 /** Project additions appended to the generated agent instructions file. */
