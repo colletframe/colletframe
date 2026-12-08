@@ -72,7 +72,7 @@ describe('main', () => {
     const dir = mkdtempSync(join(tmpdir(), 'colletframe-main-'));
     const t = io(dir);
     expect(await main(['init', '--json'], t.io)).toBe(0);
-    expect(JSON.parse(t.out.pop()!)).toMatchObject({ agents: ['claude-code'], written: ['.claude/skills/colletframe/SKILL.md'] });
+    expect(JSON.parse(t.out.pop()!)).toMatchObject({ agents: ['claude-code'], written: expect.arrayContaining(['CLAUDE.md', '.claude/skills/colletframe/SKILL.md', '.claude/skills/colletframe-onboarding/SKILL.md']) });
     expect(await main(['doctor', '--json'], t.io)).toBe(0);
     expect(JSON.parse(t.out.pop()!)).toMatchObject({ ok: true });
   });

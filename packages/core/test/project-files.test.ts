@@ -1,0 +1,93 @@
+import { existsSync, mkdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { migrations } from '../src/migrations/index.js';
+import { checkGitPolicy, checkKnowledge, checkTargets } from '../src/project-files.js';
+import { writeText as write } from '../src/fs-utils.js';
+import { read, tempDir } from './helpers.js';
+
+const codes = (problems: { code: string }[]) => problems.map((p) => p.code);
+
+describe('targets file', () => {
+  it('asks for onboarding when it is missing', () => {
+    expect(codes(checkTargets(tempDir()))).toEqual(['CF_NOT_ONBOARDED']);
+  });
+
+  it('accepts existing folders and reports missing ones, bad kinds and unknown sets', () => {
+    const root = tempDir();
+    const api = tempDir('colletframe-api-');
+    mkdirSync(join(root, 'conventions/backend'), { recursive: true });
+    write(
+      join(root, 'colletframe.targets.json'),
+      JSON.stringify({
+        targetsVersion: 1,
+        targets: [
+          { id: 'api', kind: 'backend', path: api.replace(/\\/g, '/'), conventions: 'backend' },
+          { id: 'web', kind: 'frontend', path: join(root, 'nope'), conventions: 'frontend' },
+          { id: 'x', kind: 'robot', path: api },
+        ],
+      }),
+    );
+    expect(codes(checkTargets(root))).toEqual(['CF_TARGET_MISSING', 'CF_CONVENTIONS_MISSING', 'CF_TARGETS_INVALID']);
+  });
+
+  it('reports broken JSON and an empty list', () => {
+    const root = tempDir();
+    write(join(root, 'colletframe.targets.json'), '{ nope');
+    expect(codes(checkTargets(root))).toEqual(['CF_TARGETS_INVALID']);
+    write(join(root, 'colletframe.targets.json'), '{"targetsVersion":1,"targets":[]}');
+    expect(codes(checkTargets(root))).toEqual(['CF_NO_TARGETS']);
+  });
+});
+
+describe('git policy and knowledge files', () => {
+  it('are optional and validated when present', () => {
+    const root = tempDir();
+    expect(checkGitPolicy(root)).toEqual([]);
+    expect(checkKnowledge(root)).toEqual([]);
+
+    write(join(root, 'colletframe.git.json'), JSON.stringify({ gitVersion: 1, defaults: { actions: { push: 'allow' } }, targets: { api: { actions: { 'pr.merge': 'never' } } } }));
+    expect(checkGitPolicy(root)).toEqual([]);
+    write(join(root, 'colletframe.git.json'), JSON.stringify({ gitVersion: 1, targets: { api: { actions: { push: 'sometimes' } } } }));
+    expect(codes(checkGitPolicy(root))).toEqual(['CF_GIT_POLICY_INVALID']);
+
+    write(join(root, 'colletframe.knowledge.json'), JSON.stringify({ knowledgeVersion: 1, source: { adapter: 'local-wiki', path: 'wiki' } }));
+    expect(codes(checkKnowledge(root))).toEqual(['CF_WIKI_MISSING']);
+    mkdirSync(join(root, 'wiki'));
+    expect(checkKnowledge(root)).toEqual([]);
+    write(join(root, 'colletframe.knowledge.json'), JSON.stringify({ knowledgeVersion: 1, source: { adapter: 'notion' } }));
+    expect(codes(checkKnowledge(root))).toEqual(['CF_KNOWLEDGE_INVALID']);
+  });
+});
+
+describe('migration 0002-feature-workspace-layout', () => {
+  it('moves knowledge and tasks, drops empty targets/ and ignores per-developer files', () => {
+    const root = tempDir();
+    for (const dir of ['targets', 'conventions', 'knowledge', 'tasks', 'overrides']) write(join(root, dir, '.gitkeep'), '');
+    write(join(root, 'knowledge/product.md'), '# Product\n');
+    mkdirSync(join(root, 'tasks/BILL-1'));
+    write(join(root, 'tasks/BILL-1/manifest.json'), '{}');
+    write(join(root, '.gitignore'), '# Local copies of target repositories (ColletFrame)\nrepos/\n');
+
+    const log: string[] = [];
+    migrations.find((m) => m.id === '0002-feature-workspace-layout')!.up({ root, log: (m) => log.push(m) });
+
+    expect(read(join(root, 'collet.kb/knowledge/product.md'))).toBe('# Product\n');
+    expect(existsSync(join(root, 'tasks/active/BILL-1/manifest.json'))).toBe(true);
+    for (const dir of ['collet.kb/rules', 'tasks/archive', 'conventions', 'overrides']) expect(existsSync(join(root, dir))).toBe(true);
+    expect(existsSync(join(root, 'knowledge'))).toBe(false);
+    expect(existsSync(join(root, 'targets'))).toBe(false);
+    expect(read(join(root, '.gitignore'))).toContain('repos/\n# Per-developer ColletFrame files (never committed)\ncolletframe.targets.json\ncolletframe.git.json\n');
+    expect(log).toContain('moved knowledge/product.md to collet.kb/knowledge/product.md');
+  });
+
+  it('keeps a targets/ folder that has content and says what to do', () => {
+    const root = tempDir();
+    mkdirSync(join(root, 'targets'));
+    write(join(root, 'targets/api.json'), '{}');
+    const log: string[] = [];
+    migrations.find((m) => m.id === '0002-feature-workspace-layout')!.up({ root, log: (m) => log.push(m) });
+    expect(existsSync(join(root, 'targets/api.json'))).toBe(true);
+    expect(log.some((line) => line.includes('target.add'))).toBe(true);
+  });
+});
