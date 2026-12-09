@@ -73,5 +73,21 @@ export const migrations: Migration[] = [
       for (const entry of ensureGitignore(root)) log(`added ${entry} to .gitignore`);
     },
   },
+  {
+    id: '0003-rules-folders',
+    description:
+      'Split collet.kb/rules/ into process/ (how we work) and application/ (what the application uses or does). ' +
+      'Existing rules are not moved: doctor asks the agent to sort them with the human.',
+    up({ root, log }) {
+      for (const dir of ['collet.kb/rules/process', 'collet.kb/rules/application']) {
+        const keep = resolveIn(root, `${dir}/.gitkeep`);
+        if (!existsSync(keep)) {
+          writeText(keep, '');
+          log(`created ${dir}/`);
+        }
+      }
+      rmSync(resolveIn(root, 'collet.kb/rules/.gitkeep'), { force: true });
+    },
+  },
 ];
 
