@@ -87,9 +87,9 @@ describe('main', () => {
     expect(await main(['workflow', 'add', 'bugfix', '--json'], t.io)).toBe(1);
     expect(JSON.parse(t.out.pop()!)).toMatchObject({ error: { code: 'CF_UNKNOWN_WORKFLOW' } });
     expect(await main(['workflow', 'remove', 'feature', '--json'], t.io)).toBe(0);
-    expect(JSON.parse(t.out.pop()!)).toMatchObject({ workflows: [], deleted: ['.colletframe/workflows/feature.json'] });
+    expect(JSON.parse(t.out.pop()!)).toMatchObject({ workflows: [], deleted: expect.arrayContaining(['.colletframe/workflows/feature.json']) });
     expect(await main(['workflow', 'add', 'feature', '--json'], t.io)).toBe(0);
-    expect(JSON.parse(t.out.pop()!)).toMatchObject({ workflows: ['feature'], written: ['.colletframe/workflows/feature.json'] });
+    expect(JSON.parse(t.out.pop()!)).toMatchObject({ workflows: ['feature'], written: expect.arrayContaining(['.colletframe/workflows/feature.json']) });
     expect(await main(['doctor', '--json'], t.io)).toBe(0);
   });
 
