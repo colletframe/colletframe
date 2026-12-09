@@ -85,6 +85,24 @@ export function attributePatterns(release: Release, agents: string[]): string[] 
   return agents.flatMap((agent) => release.drivers.find((d) => d.id === agent)?.generatedPatterns ?? []);
 }
 
+/** The `.gitignore` entries of the per-developer files of the workspace's agents. */
+export function agentIgnores(release: Release, agents: string[]): string[] {
+  return agents.flatMap((agent) => release.drivers.find((d) => d.id === agent)?.localIgnores ?? []);
+}
+
+/** A workspace is set up for exactly one agent; checks that `id` is one this release ships. */
+function requireDriver(release: Release, agents: string[]): void {
+  const known = release.drivers.map((d) => d.id);
+  if (agents.length !== 1) {
+    throw new ColletError('CF_ONE_AGENT', `A workspace is set up for exactly one agent, got ${agents.length === 0 ? 'none' : agents.join(', ')}`, {
+      hint: `Give one agent: ${known.join(' or ')}. To change it later, run \`npx @colletframe/cli agent set <id>\`.`,
+    });
+  }
+  if (!known.includes(agents[0]!)) {
+    throw new ColletError('CF_UNKNOWN_AGENT', `Unknown agent "${agents[0]}"`, { hint: `Available agents: ${known.join(', ')}.` });
+  }
+}
+
 /** Compares disk, lock and (optionally) the desired release output. */
 export function fileStatuses(root: string, lock: Lock, desired?: GeneratedFile[]): FileStatus[] {
   const want = new Map(desired?.map((f) => [f.path, sha256(f.content)]));
@@ -169,9 +187,11 @@ export function syncWorkspace(
   }
 
   // Git keeps the generated files with LF on every machine, so a fresh clone matches the lock.
-  if (ensureAttributes(root, attributePatterns(release, readConfig(root).agents))) {
+  const agents = readConfig(root).agents;
+  if (ensureAttributes(root, attributePatterns(release, agents))) {
     log(`updated the ColletFrame block in ${GITATTRIBUTES_FILE}`);
   }
+  for (const entry of ensureGitignore(root, agentIgnores(release, agents))) log(`added ${entry} to .gitignore`);
 
   lock.colletframe = release.version;
   lock.files = Object.fromEntries(desired.map((f) => [f.path, { owner: 'framework' as const, sha256: sha256(f.content) }]));
@@ -190,13 +210,7 @@ export function initWorkspace(
       hint: 'Use `npx @colletframe/cli status` to inspect it or `npx @colletframe/cli update` to change the version.',
     });
   }
-  const known = release.drivers.map((d) => d.id);
-  const unknown = options.agents.filter((a) => !known.includes(a));
-  if (unknown.length > 0 || options.agents.length === 0) {
-    throw new ColletError('CF_UNKNOWN_AGENT', `Unknown agent(s): ${unknown.join(', ') || '(none given)'}`, {
-      hint: `Available agents: ${known.join(', ')}.`,
-    });
-  }
+  requireDriver(release, options.agents);
 
   const config = defaultConfig(options.agents, options.channel, options.workflows ?? []);
   resolveWorkflows(release, config.workflows ?? []);
@@ -206,7 +220,7 @@ export function initWorkspace(
     const keep = resolveIn(root, `${dir}/.gitkeep`);
     if (!existsSync(keep)) writeText(keep, '');
   }
-  ensureGitignore(root);
+  ensureGitignore(root, agentIgnores(release, options.agents));
   writeConfig(root, config);
 
   // A fresh workspace is already in the current format: nothing to migrate.
@@ -214,6 +228,34 @@ export function initWorkspace(
   lock.migrations = release.migrations.map((m) => m.id);
   writeLock(root, lock);
   return syncWorkspace(root, release);
+}
+
+export interface AgentSwitchReport extends SyncReport {
+  from: string[];
+  to: string;
+}
+
+/**
+ * Switches a workspace to another agent: removes the generated files of the old agent and
+ * generates those of the new one. Nothing else changes: skills' content, overrides, conventions,
+ * rules, the product map and tasks stay as they are. Hand-edited framework files stop the switch.
+ */
+export function setAgent(root: string, release: Release, agent: string, options: { log?: (message: string) => void } = {}): AgentSwitchReport {
+  requireDriver(release, [agent]);
+  const config = readConfig(root);
+  const from = config.agents;
+  const next = { ...config, agents: [agent] };
+  const conflicts = fileStatuses(root, readLock(root), renderWorkspaceFiles(root, next, release)).filter(
+    (s) => s.state === 'modified' || s.state === 'foreign',
+  );
+  if (conflicts.length > 0) {
+    throw new ColletError('CF_CONFLICT', `${conflicts.length} framework file(s) were changed by hand`, {
+      hint: `Move the changes to ${OVERRIDES_SKILLS_DIR}/<skill-id>/SKILL.md or ${INSTRUCTIONS_OVERRIDE}, restore the files from git, then switch again.`,
+      details: conflicts,
+    });
+  }
+  writeConfig(root, next);
+  return { ...syncWorkspace(root, release, options.log ? { log: options.log } : {}), from, to: agent };
 }
 
 export interface WorkspaceStatus {
@@ -320,7 +362,15 @@ export function doctorWorkspace(root: string, release: Release): DoctorReport {
       hint: `Run \`npx @colletframe/cli sync\`: it writes the block and keeps the rest of ${GITATTRIBUTES_FILE} as it is.`,
     });
   }
-  const notIgnored = missingIgnores(root);
+  if (status.agents.length !== 1) {
+    problems.push({
+      severity: 'error',
+      code: 'CF_ONE_AGENT',
+      message: `${CONFIG_FILE} lists ${status.agents.length === 0 ? 'no agent' : `${status.agents.length} agents (${status.agents.join(', ')})`}: a workspace is set up for exactly one`,
+      hint: 'Run `npx @colletframe/cli agent set <id>` with the agent the team uses; it removes the files of the others.',
+    });
+  }
+  const notIgnored = missingIgnores(root, agentIgnores(release, status.agents));
   if (notIgnored.length > 0) {
     problems.push({
       severity: 'warning',
