@@ -2,7 +2,7 @@ import { existsSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { migrations } from '../src/migrations/index.js';
-import { checkGitPolicy, checkKnowledge, checkRules, checkTargets, checkTasks } from '../src/project-files.js';
+import { checkGitPolicy, checkKnowledge, checkProductMap, checkRules, checkTargets, checkTasks, readProductMap } from '../src/project-files.js';
 import { writeText as write } from '../src/fs-utils.js';
 import { read, tempDir } from './helpers.js';
 
@@ -31,12 +31,21 @@ describe('targets file', () => {
     expect(codes(checkTargets(root))).toEqual(['CF_TARGET_MISSING', 'CF_CONVENTIONS_MISSING', 'CF_TARGETS_INVALID']);
   });
 
-  it('accepts every target kind, including tool and brand', () => {
+  it('accepts every target kind, including tool, brand and microservice', () => {
     const root = tempDir();
     const dir = tempDir('colletframe-kind-').replace(/\\/g, '/');
-    const kinds = ['frontend', 'backend', 'mobile', 'infra', 'docs', 'tool', 'brand', 'other'];
+    const kinds = ['frontend', 'backend', 'microservice', 'mobile', 'infra', 'docs', 'tool', 'brand', 'other'];
     write(join(root, 'colletframe.targets.json'), JSON.stringify({ targetsVersion: 1, targets: kinds.map((kind) => ({ id: kind, kind, path: dir })) }));
     expect(checkTargets(root)).toEqual([]);
+  });
+
+  it('needs only an id and a path: the kind lives in the product map', () => {
+    const root = tempDir();
+    const dir = tempDir('colletframe-kind-').replace(/\\/g, '/');
+    write(join(root, 'colletframe.targets.json'), JSON.stringify({ targetsVersion: 1, targets: [{ id: 'billing', path: dir }] }));
+    expect(checkTargets(root)).toEqual([]);
+    write(join(root, 'colletframe.targets.json'), JSON.stringify({ targetsVersion: 1, targets: [{ id: 'billing' }] }));
+    expect(codes(checkTargets(root))).toEqual(['CF_TARGETS_INVALID']);
   });
 
   it('reports broken JSON and an empty list', () => {
@@ -45,6 +54,50 @@ describe('targets file', () => {
     expect(codes(checkTargets(root))).toEqual(['CF_TARGETS_INVALID']);
     write(join(root, 'colletframe.targets.json'), '{"targetsVersion":1,"targets":[]}');
     expect(codes(checkTargets(root))).toEqual(['CF_NO_TARGETS']);
+  });
+});
+
+describe('product map', () => {
+  const MAP = 'collet.kb/knowledge/targets.md';
+  const targets = (root: string, ids: string[]) =>
+    write(join(root, 'colletframe.targets.json'), JSON.stringify({ targetsVersion: 1, targets: ids.map((id) => ({ id, path: root.replace(/\\/g, '/') })) }));
+
+  it('reads the target sections and their kinds, and skips sections that are not targets', () => {
+    const root = tempDir();
+    write(
+      join(root, MAP),
+      '# Product map\n\nOverview.\n\n## How they talk\nThrough events.\n\n## billing\nKind: microservice\nHolds: Invoices.\nLinks: calls `customers`.\n\n## `customers`\r\nKind: `microservice`\r\nHolds: Customers.\r\nLinks:\r\n',
+    );
+    expect(readProductMap(root)).toEqual([
+      { id: 'billing', kind: 'microservice' },
+      { id: 'customers', kind: 'microservice' },
+    ]);
+    expect(readProductMap(tempDir())).toBeUndefined();
+  });
+
+  it('is quiet when every target has its section and every section is connected', () => {
+    const root = tempDir();
+    targets(root, ['billing', 'web']);
+    write(join(root, MAP), '# Product map\n\n## billing\nKind: microservice\nHolds: Invoices.\nLinks:\n\n## web\nKind: frontend\nHolds: The site.\nLinks: calls `billing`.\n');
+    expect(checkProductMap(root)).toEqual([]);
+  });
+
+  it('warns about a target missing from either file, a missing map and an unknown kind', () => {
+    const root = tempDir();
+    targets(root, ['billing', 'web']);
+    expect(checkProductMap(root).map((p) => [p.code, p.severity])).toEqual([['CF_PRODUCT_MAP_MISSING', 'warning']]);
+    write(join(root, MAP), '# Product map\n\n## billing\nKind: service\nHolds: Invoices.\nLinks:\n\n## search\nKind: microservice\nHolds: Search.\nLinks:\n');
+    const problems = checkProductMap(root);
+    expect(codes(problems)).toEqual(['CF_MAP_TARGET_MISSING', 'CF_PRODUCT_MAP_INVALID', 'CF_MAP_TARGET_UNCONNECTED']);
+    expect(problems.every((p) => p.severity === 'warning')).toBe(true);
+    expect(problems[0]!.message).toContain('"web"');
+  });
+
+  it('says nothing before onboarding or with no targets', () => {
+    const root = tempDir();
+    expect(checkProductMap(root)).toEqual([]);
+    targets(root, []);
+    expect(checkProductMap(root)).toEqual([]);
   });
 });
 

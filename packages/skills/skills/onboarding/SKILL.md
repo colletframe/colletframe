@@ -13,12 +13,12 @@ Sets the workspace up for this developer through conversation. You do the work; 
 
 Run the steps in order. A step whose result already exists is checked, not repeated: onboarding can be resumed or run again at any time.
 
-1. **Targets** — run the `target.add` skill. Done when `colletframe.targets.json` exists and lists at least one target that passes its checks.
+1. **Targets** — run the `target.add` skill. Done when `colletframe.targets.json` exists and lists at least one target that passes its checks, and every target has its section in the product map `collet.kb/knowledge/targets.md` (`target.add` writes both in the same run).
 2. **Conventions** — run the `conventions.setup` skill. Done when every target has a `conventions` field whose set exists in `conventions/`, or the human chose to leave a target without one.
 3. **Source of truth** — run the `knowledge.setup` skill. Done when `colletframe.knowledge.json` exists and this developer's access to the source works.
 4. **Task names** — run the `tasks.setup` skill. Done when `colletframe.tasks.json` exists.
 5. **Models** — run the `models.setup` skill. Done when `colletframe.models.json` exists.
-6. **Product map** — write or update `collet.kb/knowledge/targets.md`: one section per target (kind, stack, what it does) and the links between targets you found (APIs, contracts, events, shared packages). Use only what you read in the targets; mark guesses as guesses. This file is shared: if it exists, only add what is missing.
+6. **Product map** — check `collet.kb/knowledge/targets.md`: every target has its `## <id>` section with `Kind:`, `Holds:` and `Links:`, as `target.add` writes it. Now that all targets are connected, fill in the `Links:` between them that you found (calls, contracts, events, shared packages), by target `id`. Use only what you read in the targets; mark guesses as guesses. This file is shared: if it exists, only add what is missing.
 7. **Check** — run `npx @colletframe/cli doctor --json` and fix what it reports with the skill named in each hint.
 
 ## Summary

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { TARGET_KINDS } from '@colletframe/core';
 import { loadSkills, parseSkill } from '../src/index.js';
 
 describe('shipped skills', () => {
@@ -17,5 +18,35 @@ describe('shipped skills', () => {
     expect(() => parseSkill('---\nid: x\n---\nbody', 'x')).toThrow(/missing frontmatter/);
     expect(() => parseSkill('---\nid: Task_New\ntitle: t\ndescription: d\ntier: fast\n---\nb', 'x')).toThrow(/lowercase/);
     expect(() => parseSkill('---\nid: x\ntitle: t\ndescription: d\ntier: huge\n---\nb', 'x')).toThrow(/tier/);
+  });
+});
+
+describe('targets and the product map', () => {
+  const body = (id: string) => loadSkills().find((s) => s.id === id)!.body;
+
+  it('target.add explains every target kind in one line', () => {
+    for (const kind of TARGET_KINDS) expect(body('target.add')).toMatch(new RegExp('^   - `' + kind + '` — ', 'm'));
+  });
+
+  it('target.add writes the map section and the targets entry in the same run, and the targets file keeps only id and path', () => {
+    const text = body('target.add');
+    expect(text).toContain('collet.kb/knowledge/targets.md');
+    expect(text).toMatch(/always written in the same run/);
+    expect(text).toContain('{ "id": "<id from the product map>", "path": "<absolute local path>" }');
+    expect(text).not.toMatch(/"kind": "</);
+    for (const line of ['Kind: microservice', 'Holds: ', 'Links:']) expect(text).toContain(line);
+  });
+
+  it('target.add connects every clone in a parent folder after the human confirms the list, and clones nothing', () => {
+    const text = body('target.add');
+    expect(text).toMatch(/\*\*from a parent folder\*\*/);
+    expect(text).toMatch(/Go on only with the confirmed list/);
+    expect(text).toMatch(/ColletFrame clones nothing/);
+  });
+
+  it('task.new proposes the targets from the product map and records the confirmed set', () => {
+    const text = body('task.new');
+    expect(text).toMatch(/Read the product map, `collet\.kb\/knowledge\/targets\.md`, and propose the targets/);
+    expect(text).toMatch(/Record the confirmed targets in the manifest/);
   });
 });
