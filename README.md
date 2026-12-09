@@ -38,6 +38,8 @@ You work by talking to the agent; the agent works through ColletFrame skills. Th
 | `update-kb.rule` | Adds a process or application rule to `collet.kb/rules/`, after the human approves |
 | `colletframe` | Version, health and updates of the installation |
 
+These base skills are always installed. The stages of a way of working come in **workflow packages**, chosen per workspace: `feature` (`@colletframe/workflow-feature`) builds functionality from a list of requirements, task.new → … → task.done. Each task records the workflow it follows.
+
 Every file the agent writes — documentation, rules, task artifacts, commits — is in English, whatever language you talk to it in.
 
 ## How delivery works
@@ -51,7 +53,8 @@ Every file the agent writes — documentation, rules, task artifacts, commits �
 
 | Command | What it does |
 |---|---|
-| `npx @colletframe/cli init` | Create a workspace in the current directory |
+| `npx @colletframe/cli init` | Create a workspace in the current directory; `--workflow <name>` chooses the workflow packages (default `feature`) |
+| `npx @colletframe/cli workflow` | `list`, `add <name>`, `remove <name>`: change the installed workflow packages |
 | `npx @colletframe/cli status` | Pinned version, file state, available updates |
 | `npx @colletframe/cli doctor` | Check the workspace and explain how to fix problems |
 | `npx @colletframe/cli sync` | Regenerate framework files and apply migrations for the pinned version |
@@ -84,6 +87,7 @@ CLAUDE.md, .claude/       generated agent files
 | [`@colletframe/core`](packages/core) | Workspace config, lock file, file ownership, migrations |
 | [`@colletframe/skills`](packages/skills) | Agent-neutral skills |
 | [`@colletframe/driver-claude-code`](packages/driver-claude-code) | Packages skills for Claude Code |
+| [`@colletframe/workflow-feature`](packages/workflow-feature) | The feature workflow: build functionality from a list of requirements |
 
 Design decisions are recorded in [docs/adr](docs/adr).
 

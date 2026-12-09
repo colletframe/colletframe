@@ -7,6 +7,8 @@ export interface WorkspaceConfig {
   configVersion: number;
   /** Agents this workspace generates files for, e.g. `claude-code`. */
   agents: string[];
+  /** Workflow packages installed on top of the base skills, e.g. `["feature"]`. */
+  workflows?: string[];
   /** npm dist-tag the workspace follows when looking for updates. */
   channel: Channel;
   updates: {
@@ -15,8 +17,8 @@ export interface WorkspaceConfig {
   };
 }
 
-export function defaultConfig(agents: string[], channel: Channel): WorkspaceConfig {
-  return { configVersion: CONFIG_VERSION, agents, channel, updates: { check: true } };
+export function defaultConfig(agents: string[], channel: Channel, workflows: string[] = []): WorkspaceConfig {
+  return { configVersion: CONFIG_VERSION, agents, workflows, channel, updates: { check: true } };
 }
 
 export function validateConfig(value: unknown): WorkspaceConfig {
@@ -30,6 +32,9 @@ export function validateConfig(value: unknown): WorkspaceConfig {
   if (typeof config.configVersion !== 'number') fail('"configVersion" must be a number');
   if (!Array.isArray(config.agents) || !config.agents.every((a) => typeof a === 'string')) {
     fail('"agents" must be an array of strings');
+  }
+  if (config.workflows !== undefined && (!Array.isArray(config.workflows) || !config.workflows.every((w) => typeof w === 'string'))) {
+    fail('"workflows" must be an array of workflow names');
   }
   if (typeof config.channel !== 'string' || !(CHANNELS as readonly string[]).includes(config.channel)) {
     fail(`"channel" must be one of: ${CHANNELS.join(', ')}`);

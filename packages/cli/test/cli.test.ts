@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { parseArgs } from '../src/args.js';
@@ -75,6 +75,30 @@ describe('main', () => {
     expect(JSON.parse(t.out.pop()!)).toMatchObject({ agents: ['claude-code'], written: expect.arrayContaining(['CLAUDE.md', '.claude/skills/colletframe/SKILL.md', '.claude/skills/colletframe-onboarding/SKILL.md']) });
     expect(await main(['doctor', '--json'], t.io)).toBe(0);
     expect(JSON.parse(t.out.pop()!)).toMatchObject({ ok: true });
+  });
+
+  it('installs the feature workflow by default and changes workflows with the workflow command', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'colletframe-main-'));
+    const t = io(dir);
+    expect(await main(['init', '--json'], t.io)).toBe(0);
+    expect(JSON.parse(t.out.pop()!)).toMatchObject({ workflows: ['feature'], written: expect.arrayContaining(['.colletframe/workflows/feature.json']) });
+    expect(await main(['workflow', 'list', '--json'], t.io)).toBe(0);
+    expect(JSON.parse(t.out.pop()!)).toMatchObject({ installed: ['feature'], available: [{ name: 'feature', package: '@colletframe/workflow-feature', installed: true }] });
+    expect(await main(['workflow', 'add', 'bugfix', '--json'], t.io)).toBe(1);
+    expect(JSON.parse(t.out.pop()!)).toMatchObject({ error: { code: 'CF_UNKNOWN_WORKFLOW' } });
+    expect(await main(['workflow', 'remove', 'feature', '--json'], t.io)).toBe(0);
+    expect(JSON.parse(t.out.pop()!)).toMatchObject({ workflows: [], deleted: ['.colletframe/workflows/feature.json'] });
+    expect(await main(['workflow', 'add', 'feature', '--json'], t.io)).toBe(0);
+    expect(JSON.parse(t.out.pop()!)).toMatchObject({ workflows: ['feature'], written: ['.colletframe/workflows/feature.json'] });
+    expect(await main(['doctor', '--json'], t.io)).toBe(0);
+  });
+
+  it('initializes with the workflows it is given', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'colletframe-main-'));
+    const t = io(dir);
+    expect(await main(['init', '--workflow', 'nope', '--json'], t.io)).toBe(1);
+    expect(JSON.parse(t.out.pop()!)).toMatchObject({ error: { code: 'CF_UNKNOWN_WORKFLOW' } });
+    expect(existsSync(join(dir, 'colletframe.json'))).toBe(false);
   });
 
   it('plans an update without applying it until approved', async () => {

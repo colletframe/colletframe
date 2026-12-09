@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readdirSync, renameSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync } from 'node:fs';
 import { resolveIn, writeText } from '../fs-utils.js';
 import { ensureGitignore } from '../gitignore.js';
 import type { Migration } from '../model.js';
@@ -87,6 +87,25 @@ export const migrations: Migration[] = [
         }
       }
       rmSync(resolveIn(root, 'collet.kb/rules/.gitkeep'), { force: true });
+    },
+  },
+  {
+    id: '0006-workflows-in-config',
+    description: 'Record the installed workflow packages in colletframe.json; workspaces made before them get the feature workflow.',
+    up({ root, log }) {
+      const path = resolveIn(root, 'colletframe.json');
+      if (!existsSync(path)) return;
+      const config = JSON.parse(readFileSync(path, 'utf8')) as Record<string, unknown>;
+      if (config.workflows !== undefined) return;
+      const next: Record<string, unknown> = {};
+      for (const [key, value] of Object.entries(config)) {
+        next[key] = value;
+        if (key === 'agents') next.workflows = ['feature'];
+      }
+      if (next.workflows === undefined) next.workflows = ['feature'];
+      writeText(path, `${JSON.stringify(next, null, 2)}
+`);
+      log('installed the feature workflow: added "workflows": ["feature"] to colletframe.json');
     },
   },
 ];

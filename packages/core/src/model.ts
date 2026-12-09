@@ -61,10 +61,36 @@ export interface Migration {
   up(context: MigrationContext): void;
 }
 
+/** One stage of a workflow chain: the skill that does it and when it counts as done. */
+export interface WorkflowStage {
+  skill: string;
+  done: string;
+  /** The stage may run several times, e.g. once per review round. */
+  repeats?: boolean;
+}
+
+/**
+ * A workflow package: one way of working, shipped as its own npm package.
+ * It adds stage skills to the base skills and orders the stages of a task.
+ */
+export interface Workflow {
+  /** Name used in `colletframe.json` and on the command line, e.g. `feature`. */
+  name: string;
+  /** The npm package that ships it, e.g. `@colletframe/workflow-feature`. */
+  package: string;
+  /** A workflow this one builds on: its skills are installed too. */
+  extends?: string;
+  stages: WorkflowStage[];
+  skills: Skill[];
+}
+
 /** Everything one ColletFrame version ships. The CLI builds it from its bundled packages. */
 export interface Release {
   version: string;
+  /** The base skills, always installed. */
   skills: Skill[];
+  /** Workflow packages a workspace can choose from. */
+  workflows: Workflow[];
   migrations: Migration[];
   drivers: AgentDriver[];
 }

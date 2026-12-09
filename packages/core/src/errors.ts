@@ -13,6 +13,7 @@ export type ErrorCode =
   | 'CF_APPROVAL_REQUIRED'
   | 'CF_MAJOR_UPDATE'
   | 'CF_DELEGATION_FAILED'
+  | 'CF_UNKNOWN_WORKFLOW'
   | 'CF_USAGE';
 
 export class ColletError extends Error {

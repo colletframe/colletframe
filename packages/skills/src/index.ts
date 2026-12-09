@@ -1,7 +1,7 @@
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { join, relative } from 'node:path';
-import { parseFrontmatter, toPosix, type ModelTier, type Skill, type SkillFile } from '@colletframe/core';
+import { parseFrontmatter, toPosix, type ModelTier, type Skill, type SkillFile, type Workflow, type WorkflowStage } from '@colletframe/core';
 
 const TIERS: readonly ModelTier[] = ['fast', 'balanced', 'deep'];
 
@@ -54,4 +54,29 @@ export function loadSkills(dir: string = skillsDir): Skill[] {
       return { ...skill, files: loadSkillFiles(join(dir, entry.name)) };
     })
     .sort((a, b) => a.id.localeCompare(b.id));
+}
+
+/**
+ * Loads a workflow package from its folder: `workflow.json` (name, the workflow it builds on, the stages)
+ * and the stage skills in `skills/`.
+ */
+export function loadWorkflow(packageDir: string, packageName: string): Workflow {
+  const path = join(packageDir, 'workflow.json');
+  const data = JSON.parse(readFileSync(path, 'utf8')) as { workflow?: unknown; extends?: unknown; stages?: unknown };
+  if (typeof data.workflow !== 'string' || !/^[a-z][a-z0-9-]*$/.test(data.workflow)) {
+    throw new Error(`${path}: "workflow" must be a lowercase name`);
+  }
+  if (data.extends !== undefined && typeof data.extends !== 'string') throw new Error(`${path}: "extends" must be a workflow name`);
+  const stages = Array.isArray(data.stages) ? (data.stages as WorkflowStage[]) : undefined;
+  if (!stages || !stages.every((s) => typeof s?.skill === 'string' && typeof s.done === 'string')) {
+    throw new Error(`${path}: "stages" must list { "skill", "done" } in order`);
+  }
+  const skillsPath = join(packageDir, 'skills');
+  return {
+    name: data.workflow,
+    package: packageName,
+    ...(data.extends ? { extends: data.extends } : {}),
+    stages: stages.map((s) => ({ skill: s.skill, done: s.done, ...(s.repeats ? { repeats: true } : {}) })),
+    skills: existsSync(skillsPath) ? loadSkills(skillsPath) : [],
+  };
 }
