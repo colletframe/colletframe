@@ -6,5 +6,6 @@ const code = await main(process.argv.slice(2), {
   env: process.env,
   out: (text) => process.stdout.write(`${text}\n`),
   err: (text) => process.stderr.write(`${text}\n`),
+  isTTY: process.stdout.isTTY === true,
 });
 process.exitCode = code;

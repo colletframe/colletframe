@@ -28,13 +28,20 @@ import {
 } from '@colletframe/core';
 import { flagBool, flagString, type ParsedArgs } from './args.js';
 import { runVersion } from './launcher.js';
+import { banner, plain, type Paint } from './brand.js';
 
 export interface Io {
   cwd: string;
   env: NodeJS.ProcessEnv;
   out(text: string): void;
   err(text: string): void;
+  /** Whether stdout is a terminal: colour and the banner are shown only there. */
+  isTTY?: boolean;
+  /** Brand colours for human-readable lines; set by `main`, plain text when colour is off. */
+  paint?: Paint;
 }
+
+const paintOf = (io: Io): Paint => io.paint ?? plain;
 
 export interface CommandResult {
   exitCode: number;
@@ -59,11 +66,13 @@ function requireRoot(io: Io): string {
   return root;
 }
 
-function syncLines(report: SyncReport): string[] {
-  const lines = [`ColletFrame ${report.version}: ${report.written.length} file(s) written, ${report.deleted.length} removed, ${report.unchanged.length} unchanged.`];
-  for (const path of report.written) lines.push(`  + ${path}`);
-  for (const path of report.deleted) lines.push(`  - ${path}`);
-  for (const id of report.migrationsApplied) lines.push(`  migration ${id} applied`);
+function syncLines(report: SyncReport, paint: Paint = plain): string[] {
+  const lines = [
+    `${paint('accent', `ColletFrame ${report.version}`)}: ${report.written.length} file(s) written, ${report.deleted.length} removed, ${report.unchanged.length} unchanged.`,
+  ];
+  for (const path of report.written) lines.push(`  ${paint('success', '+')} ${path}`);
+  for (const path of report.deleted) lines.push(`  ${paint('warning', '-')} ${path}`);
+  for (const id of report.migrationsApplied) lines.push(`  ${paint('info', 'migration')} ${id} applied`);
   return lines;
 }
 
@@ -77,14 +86,18 @@ export function initCommand(args: ParsedArgs, io: Io, release: Release): Command
   }
   const workflows = (args.flags.workflow as string[] | undefined) ?? [DEFAULT_WORKFLOW];
   const report = initWorkspace(root, release, { agents, channel, workflows });
+  const paint = paintOf(io);
+  // The CLI greets the user when it creates a workspace: the banner, only in a terminal.
+  const greeting = io.isTTY ? [...banner(release.version, paint), ''] : [];
   return {
     exitCode: 0,
     data: { root, agents, workflows, channel, ...report },
     text: [
-      `Created a ColletFrame workspace in ${root}.`,
-      ...syncLines(report),
+      ...greeting,
+      `${paint('success', 'Created')} a ColletFrame workspace in ${root}.`,
+      ...syncLines(report, paint),
       '',
-      'Next: commit the workspace, then open your agent here and ask it to set up ColletFrame.',
+      `${paint('accent', 'Next:')} commit the workspace, then open your agent here and ask it to set up ColletFrame.`,
     ],
   };
 }
@@ -112,10 +125,12 @@ export async function statusCommand(_args: ParsedArgs, io: Io, release: Release)
 export function doctorCommand(_args: ParsedArgs, io: Io, release: Release): CommandResult {
   const root = requireRoot(io);
   const report = doctorWorkspace(root, release);
-  const text = report.problems.length === 0 ? ['Everything is in order.'] : [];
+  const paint = paintOf(io);
+  const text = report.problems.length === 0 ? [paint('success', 'Everything is in order.')] : [];
   for (const problem of report.problems) {
-    text.push(`${problem.severity === 'error' ? 'error' : 'warn '} ${problem.code}: ${problem.message}`);
-    if (problem.hint) text.push(`      ${problem.hint}`);
+    const label = problem.severity === 'error' ? paint('error', 'error') : paint('warning', 'warn ');
+    text.push(`${label} ${problem.code}: ${problem.message}`);
+    if (problem.hint) text.push(`      ${paint('muted', problem.hint)}`);
   }
   return { exitCode: report.ok ? 0 : 1, data: report, text };
 }
@@ -123,7 +138,7 @@ export function doctorCommand(_args: ParsedArgs, io: Io, release: Release): Comm
 export function syncCommand(args: ParsedArgs, io: Io, release: Release): CommandResult {
   const root = requireRoot(io);
   const report = syncWorkspace(root, release, { force: flagBool(args, 'force'), log: (m) => io.err(m) });
-  return { exitCode: 0, data: report, text: syncLines(report) };
+  return { exitCode: 0, data: report, text: syncLines(report, paintOf(io)) };
 }
 
 /**
