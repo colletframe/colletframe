@@ -1,0 +1,13 @@
+{
+  "configVersion": 1,
+  "agents": [
+    "claude-code"
+  ],
+  "workflows": [
+    "feature"
+  ],
+  "channel": "beta",
+  "updates": {
+    "check": true
+  }
+}
