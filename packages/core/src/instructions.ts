@@ -80,7 +80,7 @@ export function renderInstructions(skills: Skill[], options: InstructionsOptions
     `| \`${GIT_POLICY_FILE}\` | this developer's git policy (not committed) | ${ref('git.setup')} |`,
     `| \`${KNOWLEDGE_FILE}\` | the project's source of truth for documentation (committed) | ${ref('knowledge.setup')} |`,
     `| \`${TASKS_FILE}\` | how the team names its tasks (committed) | ${ref('tasks.setup')} |`,
-    `| \`conventions/<set>/\` | standards per direction: backend, frontend, mobile, devops | ${ref('conventions.setup')} |`,
+    `| \`conventions/<set>/\` | standards per direction (backend, frontend, mobile, devops): \`common.md\` is always read, a case file only when its "Read when" condition holds | ${ref('conventions.setup')} |`,
     '| `collet.kb/rules/process/`, `collet.kb/rules/application/` | rules learned from the work: how we work, and what the application uses or does | you, as described above |',
     '| `collet.kb/knowledge/` | product map: targets and the links between them | onboarding and tasks |',
     `| \`tasks/active/<id>/\` | tasks in progress | ${ref('task.new')} |`,
