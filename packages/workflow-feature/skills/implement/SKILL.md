@@ -16,7 +16,7 @@ Read the process rules (`collet.kb/rules/process/`) as always.
 1. **Ask the human how the work is confirmed** in this run (the next run asks again):
    - **step by step** — after every step the human sees it and confirms it before the next one starts;
    - **all at once** — the steps run one after another without stopping, and the human confirms all the changes together at the end.
-2. **Branches.** Every target the steps change gets the task's branch, named and based as the git policy says (`branch.create` in `colletframe.git.json`; the `git.setup` skill asks if it has no level yet). Record the branch for that target in the manifest and set `"stage": "implement"`.
+2. **Branches.** Every target the steps change gets the task's branch, named and based as the git policy says (`branch.create` in `colletframe.git.json`; the `git.setup` skill asks if it has no level yet). Record the branch for that target in the manifest.
 
 ## One step
 

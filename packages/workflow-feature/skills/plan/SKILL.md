@@ -39,7 +39,7 @@ These are fixed by ColletFrame and the same in every workspace. Never ask the hu
 
    Fix what it finds in the step files: a gap becomes a new step, or a question for the human if you cannot tell how to meet it; a step that goes against a convention or a rule is changed; the conventions and rules that shape a step are listed in its "Conventions and rules". Run the check again until it is clean.
 5. **Show the human** the steps in order, every `@FR` with the steps that cover it, and any open questions. The coverage is shown, not stored: the step files already hold it.
-6. **Update the manifest:** `"stage": "plan"` and a history entry `{ "date": "<YYYY-MM-DD>", "event": "plan written" }`. Commit the plan with the task, as far as the git policy allows (`git.setup` skill).
+6. **Update the manifest:** add a history entry `{ "date": "<YYYY-MM-DD>", "event": "plan written" }`. Commit the plan with the task, as far as the git policy allows (`git.setup` skill).
 
 The point of the checks is to fix in the plan what was already solved once in the project, not to find it again in the code or in review.
 

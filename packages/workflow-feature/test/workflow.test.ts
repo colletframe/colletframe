@@ -51,3 +51,15 @@ describe('feature stage skills', () => {
     for (const skill of skills) expect(skill.body, skill.id).not.toMatch(/(^|[^/@\w-])colletframe (init|status|doctor|sync|update|workflow)\b/m);
   });
 });
+
+describe('stage of a task', () => {
+  it('is never stored by a stage skill: task.navigate derives it from the task folder', () => {
+    for (const skill of featureWorkflow().skills) expect(skill.body, skill.id).not.toMatch(/"stage"\s*:/);
+  });
+
+  it('every application stage reads the application rules', () => {
+    for (const id of ['plan', 'plan-review', 'implement', 'review-fix']) {
+      expect(featureWorkflow().skills.find((s) => s.id === id)!.body, id).toContain('collet.kb/rules/application/');
+    }
+  });
+});

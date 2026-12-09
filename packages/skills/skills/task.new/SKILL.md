@@ -61,7 +61,6 @@ The task's requirements belong to the task, not to the knowledge base. If someth
   "source": { "adapter": "<atlassian-mcp|local-wiki|manual>", "ref": "<key, page or 'conversation'>", "url": "<link, if any>" },
   "status": "active",
   "workflow": "<installed workflow, e.g. feature>",
-  "stage": "requirements",
   "created": "<YYYY-MM-DD>",
   "targets": [
     { "remote": "<git remote URL>", "branch": null, "pullRequest": null }
