@@ -39,6 +39,7 @@
     "@colletframe/core": "0.1.0-beta.3",
     "@colletframe/skills": "0.1.0-beta.3",
     "@colletframe/driver-claude-code": "0.1.0-beta.3",
-    "@colletframe/workflow-feature": "0.1.0-beta.3"
+    "@colletframe/workflow-feature": "0.1.0-beta.3",
+    "@colletframe/driver-cursor": "0.1.0-beta.3"
   }
 }

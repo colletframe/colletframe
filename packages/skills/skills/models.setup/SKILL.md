@@ -12,9 +12,12 @@ Several stages hand bounded work to separate agents. Each agent runs on the mode
 ## Steps
 
 1. **Check yourself.** If `colletframe.models.json` exists and the developer did not ask to change it, show the current choice and stop. To change it, change only what they ask for.
-2. **Ask which models** this developer can use with their agent. For Claude Code these are the model names its agents accept: `haiku`, `sonnet`, `opus` or a full model id.
+2. **Ask which models** this developer can use with their agent. For Claude Code these are the model names its agents accept: `haiku`, `sonnet`, `opus` or a full model id. For Cursor these are the model names shown in its model picker (for example `claude-4.6-opus-high-thinking`), or `fast` for Cursor's fast model; a name Cursor does not know makes the subagent fall back to the main agent's model.
 3. **Ask which model to use for each tier**, proposing a fit: the smallest model for `fast`, a mid-size model for `balanced`, the strongest for `deep`. One model for several tiers is fine.
-4. **Write the file** from the template: the tiers for this agent driver (`claude-code` for Claude Code) and every agent of the table below at its default tier. Keep values already in the file.
+4. **Write the file** from the template: the tiers for this agent driver (`claude-code` for Claude Code, `cursor` for Cursor; the workspace's agent is in `agents` of `colletframe.json`) and every agent of the table below at its default tier. Keep values already in the file.
+
+5. **In a Cursor workspace, write the subagents.** Cursor takes the model of a subagent from its file in `.cursor/agents/`, so write one personal file per agent of the table below, `.cursor/agents/colletframe-<agent id with dots as hyphens>.md` (for example `.cursor/agents/colletframe-plan-review-review.md`), from the template below, with the model of the agent's tier. Rewrite them whenever this file changes. They are per developer like this file: if `.gitignore` does not list `.cursor/agents/colletframe-*.md`, add it. Never write them in a Claude Code workspace.
+6. **In a Cursor workspace, check the model.** Cursor has been reported to ignore the `model` of a subagent in some versions and run it on the main agent's model. Start one subagent, for example `colletframe-update-kb-classify`, ask it to say which model it runs on, and compare with the file. If they differ, tell the developer that the subagents run on the main agent's model in this Cursor version: the work is still done, only the cost and depth differ.
 
 The developer may also edit the file by hand; `npx @colletframe/cli doctor` checks its shape.
 
@@ -33,6 +36,18 @@ The developer may also edit the file by hand; `npx @colletframe/cli doctor` chec
 | `docs.diagrams` | docs | reads the task's artifacts and diffs and writes the diagrams | `balanced` |
 
 An agent missing from the file uses its default tier. The main agent keeps everything that needs the human: questions, confirmations and decisions.
+
+## Template: `.cursor/agents/colletframe-<agent>.md` (Cursor only)
+
+```markdown
+---
+name: colletframe-<agent id with dots as hyphens>
+description: ColletFrame delegated agent <agent id>: <what it does, from the table above>. Started by a ColletFrame skill's hand-over.
+model: <the model of the agent's tier for cursor>
+---
+
+You are the ColletFrame delegated agent `<agent id>`. You <what it does>. Do only what the hand-over gives you, with the files it names; return the result to the main agent. Never ask the human and never make the decisions the hand-over leaves to the human.
+```
 
 ## Template: `colletframe.models.json`
 

@@ -48,6 +48,11 @@ export interface AgentDriver {
    * block that keeps LF line endings on every machine, so a fresh clone matches the lock.
    */
   generatedPatterns?: string[];
+  /**
+   * Per-developer files of this agent that must stay out of git, as `.gitignore` entries,
+   * e.g. the personal subagent files that the `models.setup` skill writes for Cursor.
+   */
+  localIgnores?: string[];
 }
 
 export interface MigrationContext {

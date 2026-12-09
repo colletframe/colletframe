@@ -20,6 +20,7 @@ import {
   readText,
   resolveIn,
   syncWorkspace,
+  setAgent,
   writeLock,
   writeText,
   type Channel,
@@ -263,13 +264,41 @@ export function workflowCommand(args: ParsedArgs, io: Io, release: Release): Com
   };
 }
 
+/**
+ * `agent` shows the workspace's agent and the available ones; `agent set <id>` switches to another
+ * agent: the old agent's generated files are removed and the new one's generated, nothing else changes.
+ */
+export function agentCommand(args: ParsedArgs, io: Io, release: Release): CommandResult {
+  const root = requireRoot(io);
+  const [action = 'show', id, ...rest] = args.positionals;
+  const available = release.drivers.map((d) => ({ id: d.id, title: d.title }));
+  if (action === 'show') {
+    const agents = readConfig(root).agents;
+    return {
+      exitCode: 0,
+      data: { agents, available },
+      text: available.map((d) => `${agents.includes(d.id) ? '*' : ' '} ${d.id.padEnd(12)} ${d.title}`),
+    };
+  }
+  if (action !== 'set' || id === undefined || rest.length > 0) {
+    throw new ColletError('CF_USAGE', 'Usage: agent | agent set <id>', { hint: `Agents: ${available.map((d) => d.id).join(', ')}.` });
+  }
+  const report = setAgent(root, release, id, { log: (m) => io.err(m) });
+  return {
+    exitCode: 0,
+    data: report,
+    text: [`Agent: ${id} (was ${report.from.join(', ') || 'none'}).`, ...syncLines(report), '', 'Commit the change on a branch and open a pull request.'],
+  };
+}
+
 export const HELP = `ColletFrame — an engineering process for AI-assisted development.
 
 Usage: npx @colletframe/cli <command> [options]
 
 Commands:
-  init      Create a workspace here (--dir <path>, --agent <id>, --workflow <name>, --channel latest|beta);
-            --workflow is repeatable, default feature
+  init      Create a workspace here (--dir <path>, --agent claude-code|cursor, --workflow <name>, --channel latest|beta);
+            one agent per workspace, default claude-code; --workflow is repeatable, default feature
+  agent     Show the workspace's agent; agent set <id> switches to another one and syncs
   workflow  list | add <name> | remove <name>: change the installed workflow packages and sync
   status    Show the pinned version, file state and available updates
   doctor    Check the workspace and explain how to fix problems

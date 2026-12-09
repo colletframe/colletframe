@@ -1,6 +1,6 @@
 import { ColletError } from '@colletframe/core';
 import { flagBool, parseArgs } from './args.js';
-import { HELP, doctorCommand, initCommand, statusCommand, syncCommand, updateCommand, workflowCommand, type CommandResult, type Io } from './commands.js';
+import { HELP, agentCommand, doctorCommand, initCommand, statusCommand, syncCommand, updateCommand, workflowCommand, type CommandResult, type Io } from './commands.js';
 import { decideLaunch, runVersion } from './launcher.js';
 import { banner, colourEnabled, painter } from './brand.js';
 import { currentRelease, selfVersion } from './release.js';
@@ -45,6 +45,9 @@ export async function main(argv: string[], ioIn: Io): Promise<number> {
         break;
       case 'update':
         result = await updateCommand(args, io, release);
+        break;
+      case 'agent':
+        result = agentCommand(args, io, release);
         break;
       case 'workflow':
         result = workflowCommand(args, io, release);

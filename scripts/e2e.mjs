@@ -15,7 +15,7 @@ const repo = join(dirname(fileURLToPath(import.meta.url)), '..');
 const work = join(repo, '.e2e');
 const releases = join(work, 'releases');
 const workspace = join(work, 'workspace');
-const PACKAGES = ['core', 'skills', 'driver-claude-code', 'workflow-feature', 'cli'];
+const PACKAGES = ['core', 'skills', 'driver-claude-code', 'driver-cursor', 'workflow-feature', 'cli'];
 
 const env = {
   ...process.env,
