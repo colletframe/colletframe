@@ -90,6 +90,18 @@ export const migrations: Migration[] = [
     },
   },
   {
+    id: '0005-models-file-ignored',
+    description: 'Keep colletframe.models.json, the per-developer choice of models for delegated agents, out of git.',
+    up({ root, log }) {
+      const path = resolveIn(root, '.gitignore');
+      const current = existsSync(path) ? readFileSync(path, 'utf8') : '';
+      if (current.split(/\r?\n/).some((line) => ['colletframe.models.json', '/colletframe.models.json'].includes(line.trim()))) return;
+      const prefix = current === '' || current.endsWith('\n') ? current : `${current}\n`;
+      writeText(path, `${prefix}# Per-developer ColletFrame files (never committed)\ncolletframe.models.json\n`);
+      log('added colletframe.models.json to .gitignore');
+    },
+  },
+  {
     id: '0006-workflows-in-config',
     description: 'Record the installed workflow packages in colletframe.json; workspaces made before them get the feature workflow.',
     up({ root, log }) {

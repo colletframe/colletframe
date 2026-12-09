@@ -1,6 +1,6 @@
 import { existsSync, readdirSync, statSync } from 'node:fs';
 import { isAbsolute, resolve } from 'node:path';
-import { APPLICATION_RULES_DIR, GIT_POLICY_FILE, KNOWLEDGE_FILE, PROCESS_RULES_DIR, RULES_DIR, TARGETS_FILE, TASKS_FILE } from './constants.js';
+import { APPLICATION_RULES_DIR, GIT_POLICY_FILE, KNOWLEDGE_FILE, MODELS_FILE, PROCESS_RULES_DIR, RULES_DIR, TARGETS_FILE, TASKS_FILE } from './constants.js';
 import { readText, resolveIn } from './fs-utils.js';
 import type { Problem } from './model.js';
 
@@ -14,6 +14,7 @@ export const GIT_LEVELS = ['allow', 'ask', 'never'] as const;
 export const KNOWLEDGE_ADAPTERS = ['atlassian-mcp', 'local-wiki', 'manual'] as const;
 export const TASK_ID_PLACEHOLDERS = ['key', 'number', 'slug', 'date'] as const;
 export const FROM_TRACKER = ['keep', 'own'] as const;
+export const MODEL_TIERS = ['fast', 'balanced', 'deep'] as const;
 
 export interface Target {
   id: string;
@@ -240,6 +241,52 @@ export function checkTasks(root: string): Problem[] {
   }
   if (fromTracker !== undefined && !(FROM_TRACKER as readonly unknown[]).includes(fromTracker)) {
     invalid(`id.fromTracker must be one of ${FROM_TRACKER.join(', ')}`);
+  }
+  return problems;
+}
+
+/**
+ * Checks `colletframe.models.json`: which model each tier means for each agent driver, and the tier of
+ * each delegated agent. Only the shape is checked: model names are free text per driver.
+ */
+export function checkModels(root: string): Problem[] {
+  const fix = 'Ask the agent to run the `models.setup` skill.';
+  if (!existsSync(resolveIn(root, MODELS_FILE))) {
+    // Before onboarding, CF_NOT_ONBOARDED already sends the agent to onboarding, which runs models.setup.
+    if (!existsSync(resolveIn(root, TARGETS_FILE))) return [];
+    return [
+      {
+        severity: 'warning',
+        code: 'CF_MODELS_MISSING',
+        message: `${MODELS_FILE} does not exist: delegated agents do not know which model to run on`,
+        hint: fix,
+      },
+    ];
+  }
+  const problems: Problem[] = [];
+  const value = readJsonFile(root, MODELS_FILE, problems, 'CF_MODELS_INVALID', fix);
+  if (value === undefined || value === null) return problems;
+  const invalid = (message: string) => {
+    problems.push({ severity: 'error', code: 'CF_MODELS_INVALID', message: `${MODELS_FILE}: ${message}`, hint: fix });
+  };
+  if (!isObject(value) || typeof value.modelsVersion !== 'number' || !isObject(value.tiers)) {
+    invalid('expected { "modelsVersion": number, "tiers": { ... }, "agents": { ... } }');
+    return problems;
+  }
+  for (const [tier, models] of Object.entries(value.tiers)) {
+    if (!(MODEL_TIERS as readonly string[]).includes(tier)) invalid(`tiers.${tier}: unknown tier; use ${MODEL_TIERS.join(', ')}`);
+    else if (!isObject(models) || Object.values(models).some((model) => typeof model !== 'string' || model.trim() === '')) {
+      invalid(`tiers.${tier} must map each agent driver to a model name, e.g. { "claude-code": "sonnet" }`);
+    }
+  }
+  if (value.agents !== undefined) {
+    if (!isObject(value.agents)) invalid('agents must map each agent id to a tier');
+    else {
+      for (const [agent, tier] of Object.entries(value.agents)) {
+        if (!(MODEL_TIERS as readonly unknown[]).includes(tier)) invalid(`agents["${agent}"] must be one of ${MODEL_TIERS.join(', ')}`);
+        else if (!isObject(value.tiers[tier as string])) invalid(`agents["${agent}"] uses tier ${String(tier)}, which tiers does not define`);
+      }
+    }
   }
   return problems;
 }
