@@ -36,6 +36,8 @@ describe('claude-code driver', () => {
     expect(claude).toContain('If `colletframe.targets.json` does not exist in the workspace root, run `colletframe-onboarding`');
     expect(claude).toContain('Every file you write is in English');
     expect(claude).toContain('colletframe.git.json');
+    expect(claude).not.toContain('inbox');
+    expect(claude).toContain('on the problem and its solution, so the project learns from it');
     expect(claude).toContain('3. Read the process rules in `collet.kb/rules/process/` and follow them for the whole session.');
     expect(claude).toContain('`application/` — what the application uses or does');
     expect(claude).toContain('| `colletframe.tasks.json` | how the team names its tasks (committed) |');

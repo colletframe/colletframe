@@ -17,6 +17,9 @@ const ORDER = [
   'task.new',
   'task.done',
   'task.reopen',
+  'update-kb.point',
+  'update-kb.convention',
+  'update-kb.rule',
   'colletframe',
 ];
 
@@ -65,7 +68,9 @@ export function renderInstructions(skills: Skill[], options: InstructionsOptions
     '',
     '## Rules',
     '',
-    '`collet.kb/rules/` holds rules learned from working with the human in this project, one rule per file, in two folders. `process/` — how we work: a problem met during the work and how to avoid it, in the workflow, the tools, git, the environment or your own behaviour; follow them all the time, at every stage and outside the stages. `application/` — what the application uses or does: a technology, an approach, a library, a small piece of business logic; the stages that deal with the application read them. No rule lies directly in `collet.kb/rules/`. When the human corrects you, or something had to be redone, propose a new rule: write it to `collet.kb/rules/inbox/<short-name>.md` — impersonal, no names or task ids, only the substance; say whether it is a process rule or an application rule — and tell the human.',
+    '`collet.kb/rules/` holds rules learned from working with the human in this project, one rule per file, in two folders. `process/` — how we work: a problem met during the work and how to avoid it, in the workflow, the tools, git, the environment or your own behaviour; follow them all the time, at every stage and outside the stages. `application/` — what the application uses or does: a technology, an approach, a library, a small piece of business logic; the stages that deal with the application read them. No rule lies directly in `collet.kb/rules/`.',
+    '',
+    `When an unexpected problem was solved in this session, or the human corrected you, or something had to be redone, propose to the human to run ${ref('update-kb.point')} on the problem and its solution, so the project learns from it. Conventions and rules are written only after the human approves, straight to their place.`,
     '',
     '## Project files',
     '',

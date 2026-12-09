@@ -33,6 +33,9 @@ You work by talking to the agent; the agent works through ColletFrame skills. Th
 | `task.new` | Starts a task from a ticket, a page or text in `tasks/active/<id>/` |
 | `task.done` | Moves a finished task to `tasks/archive/` |
 | `task.reopen` | Moves a finished task back to `tasks/active/` |
+| `update-kb.point` | Decides whether a lesson (a review comment, a solved problem) is a convention, a rule or nothing to learn |
+| `update-kb.convention` | Adds a convention as one impersonal line to the right conventions file, without duplicates, after the human approves |
+| `update-kb.rule` | Adds a process or application rule to `collet.kb/rules/`, after the human approves |
 | `colletframe` | Version, health and updates of the installation |
 
 Every file the agent writes — documentation, rules, task artifacts, commits — is in English, whatever language you talk to it in.
