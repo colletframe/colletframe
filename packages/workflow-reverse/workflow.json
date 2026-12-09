@@ -1,0 +1,43 @@
+{
+  "workflow": "reverse",
+  "extends": "feature",
+  "stages": [
+    {
+      "skill": "task.new",
+      "done": "requirements/requirements.feature exists and has no @open scenario"
+    },
+    {
+      "skill": "reverse",
+      "done": "reverse/behaviour.feature has no @open scenario, reverse/coverage.md maps every relevant place in the legacy code to @L scenarios with nothing uncovered, and the human confirmed it (Confirmed: line in reverse/coverage.md)"
+    },
+    {
+      "skill": "gap-analysis",
+      "done": "gap/gap.md exists, every row has a decision, and requirements/requirements.feature reflects the approved decisions (Applied: line in gap/gap.md)"
+    },
+    {
+      "skill": "plan",
+      "done": "plan/ has step files B<n>-*.md"
+    },
+    {
+      "skill": "plan-review",
+      "done": "plan-review/review.md exists and every finding has a decision"
+    },
+    {
+      "skill": "implement",
+      "done": "every plan step has Status: done and the pull requests are created"
+    },
+    {
+      "skill": "review-fix",
+      "done": "every collected comment has a reply",
+      "repeats": true
+    },
+    {
+      "skill": "docs",
+      "done": "docs/index.html exists"
+    },
+    {
+      "skill": "task.done",
+      "done": "the task is in tasks/archive/"
+    }
+  ]
+}

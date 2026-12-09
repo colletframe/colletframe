@@ -31,8 +31,10 @@ The developer may also edit the file by hand; `npx @colletframe/cli doctor` chec
 | `update-kb.classify` | update-kb.point | decides: convention, rule or nothing to learn | `fast` |
 | `update-kb.write` | update-kb.convention, update-kb.rule | formulates the entry, makes it impersonal, finds duplicates and merges | `balanced` |
 | `docs.diagrams` | docs | reads the task's artifacts and diffs and writes the diagrams | `balanced` |
+| `reverse.scan` | reverse (`reverse` package) | reads the legacy code in the scope of the task and describes its behaviour as `@L` scenarios with code references | `balanced` |
+| `reverse.check` | reverse (`reverse` package) | walks the relevant legacy code independently and maps every place to the `@L` scenarios that cover it | `deep` |
 
-An agent missing from the file uses its default tier. The main agent keeps everything that needs the human: questions, confirmations and decisions.
+An agent missing from the file uses its default tier. Agents of a workflow package the workspace does not install (`workflows` in `colletframe.json`) may be left out. The main agent keeps everything that needs the human: questions, confirmations and decisions.
 
 ## Template: `colletframe.models.json`
 
@@ -53,7 +55,9 @@ An agent missing from the file uses its default tier. The main agent keeps every
     "review-fix.fix": "balanced",
     "update-kb.classify": "fast",
     "update-kb.write": "balanced",
-    "docs.diagrams": "balanced"
+    "docs.diagrams": "balanced",
+    "reverse.scan": "balanced",
+    "reverse.check": "deep"
   }
 }
 ```

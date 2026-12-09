@@ -83,7 +83,11 @@ describe('main', () => {
     expect(await main(['init', '--json'], t.io)).toBe(0);
     expect(JSON.parse(t.out.pop()!)).toMatchObject({ workflows: ['feature'], written: expect.arrayContaining(['.colletframe/workflows/feature.json']) });
     expect(await main(['workflow', 'list', '--json'], t.io)).toBe(0);
-    expect(JSON.parse(t.out.pop()!)).toMatchObject({ installed: ['feature'], available: [{ name: 'feature', package: '@colletframe/workflow-feature', installed: true }] });
+    expect(JSON.parse(t.out.pop()!)).toMatchObject({ installed: ['feature'], available: [
+        { name: 'feature', package: '@colletframe/workflow-feature', installed: true },
+        { name: 'reverse', package: '@colletframe/workflow-reverse', installed: false },
+      ],
+    });
     expect(await main(['workflow', 'add', 'bugfix', '--json'], t.io)).toBe(1);
     expect(JSON.parse(t.out.pop()!)).toMatchObject({ error: { code: 'CF_UNKNOWN_WORKFLOW' } });
     expect(await main(['workflow', 'remove', 'feature', '--json'], t.io)).toBe(0);
@@ -91,6 +95,28 @@ describe('main', () => {
     expect(await main(['workflow', 'add', 'feature', '--json'], t.io)).toBe(0);
     expect(JSON.parse(t.out.pop()!)).toMatchObject({ workflows: ['feature'], written: expect.arrayContaining(['.colletframe/workflows/feature.json']) });
     expect(await main(['doctor', '--json'], t.io)).toBe(0);
+  });
+
+  it('installs the reverse workflow with the feature workflow it builds on', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'colletframe-main-'));
+    const t = io(dir);
+    expect(await main(['init', '--workflow', 'reverse', '--json'], t.io)).toBe(0);
+    expect(JSON.parse(t.out.pop()!)).toMatchObject({
+      workflows: ['reverse'],
+      written: expect.arrayContaining([
+        '.colletframe/workflows/feature.json',
+        '.colletframe/workflows/reverse.json',
+        '.claude/skills/colletframe-reverse/SKILL.md',
+        '.claude/skills/colletframe-gap-analysis/SKILL.md',
+        '.claude/skills/colletframe-reverse-guide/SKILL.md',
+        '.claude/skills/colletframe-plan/SKILL.md',
+      ]),
+    });
+    expect(await main(['doctor', '--json'], t.io)).toBe(0);
+    t.out.pop();
+    expect(await main(['workflow', 'remove', 'reverse', '--json'], t.io)).toBe(0);
+    expect(JSON.parse(t.out.pop()!)).toMatchObject({ deleted: expect.arrayContaining(['.claude/skills/colletframe-reverse/SKILL.md']) });
+    expect(await main(['workflow', 'add', 'reverse', '--json'], t.io)).toBe(0);
   });
 
   it('initializes with the workflows it is given', async () => {

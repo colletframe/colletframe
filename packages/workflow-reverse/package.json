@@ -1,0 +1,40 @@
+{
+  "name": "@colletframe/workflow-reverse",
+  "version": "0.1.0-beta.3",
+  "description": "ColletFrame reverse workflow: rewrite an existing system. Describes the legacy behaviour in Gherkin, checks full coverage and puts every gap with the new requirements to the human, then continues with the feature stages.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/colletframe/colletframe.git",
+    "directory": "packages/workflow-reverse"
+  },
+  "homepage": "https://github.com/colletframe/colletframe#readme",
+  "engines": {
+    "node": ">=20"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist",
+    "!dist/**/*.tsbuildinfo",
+    "workflow.json",
+    "skills",
+    "README.md",
+    "NOTICE"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "dependencies": {
+    "@colletframe/core": "0.1.0-beta.3",
+    "@colletframe/skills": "0.1.0-beta.3"
+  }
+}
