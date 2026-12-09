@@ -1,5 +1,13 @@
 # @colletframe/driver-claude-code
 
+## 0.1.0-beta.5
+
+### Patch Changes
+
+- Updated dependencies [3717d42]
+- Updated dependencies [568bbaf]
+  - @colletframe/core@0.1.0-beta.5
+
 ## 0.1.0-beta.4
 
 ### Patch Changes
