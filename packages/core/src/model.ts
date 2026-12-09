@@ -43,6 +43,11 @@ export interface AgentDriver {
   title: string;
   /** Renders the agent's files: packaged skills and the instructions file with the skill registry. */
   render(skills: Skill[], context: RenderContext): GeneratedFile[];
+  /**
+   * `.gitattributes` patterns that cover the files `render` writes. They go into the managed
+   * block that keeps LF line endings on every machine, so a fresh clone matches the lock.
+   */
+  generatedPatterns?: string[];
 }
 
 export interface MigrationContext {

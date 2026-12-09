@@ -50,6 +50,7 @@ Every file the agent writes â€” documentation, rules, task artifacts, commits â€
 - **The version is pinned in the workspace.** `colletframe.lock.json` records the version; `npx @colletframe/cli` always runs exactly that version, whatever is installed on a machine. The whole team runs the same version.
 - **Updates are pull requests.** `npx @colletframe/cli update` shows a plan; after approval (`--yes`) it pins the new version, applies data migrations and regenerates the agent files. You commit the result and review it like any change. To roll back, revert the commit.
 - **Framework files are never edited by hand.** Generated files are tracked by checksum. A hand edit is reported by `npx @colletframe/cli doctor` and is never overwritten silently. Change behaviour through `overrides/` instead.
+- **Framework files keep LF line endings.** `init` and `sync` keep a managed ColletFrame block in the workspace's `.gitattributes` (`text eol=lf` for `.colletframe/` and the agent's generated files), so a clone on Windows with `core.autocrlf=true` matches the lock. The rest of `.gitattributes` belongs to the project and is never touched; `doctor` reports the block when it is missing or changed.
 
 ## Commands
 
