@@ -15,12 +15,15 @@ export const KNOWLEDGE_ADAPTERS = ['atlassian-mcp', 'local-wiki', 'manual'] as c
 export const TASK_ID_PLACEHOLDERS = ['key', 'number', 'slug', 'date'] as const;
 export const FROM_TRACKER = ['keep', 'own'] as const;
 export const MODEL_TIERS = ['fast', 'balanced', 'deep'] as const;
+/** `legacy`: the old system a task rewrites; the agent only reads it, never branches, commits or opens pull requests there. */
+export const TARGET_ROLES = ['legacy'] as const;
 
 export interface Target {
   id: string;
   kind: (typeof TARGET_KINDS)[number];
   path: string;
   conventions?: string;
+  role?: (typeof TARGET_ROLES)[number];
 }
 
 export interface TargetsFile {
@@ -80,6 +83,9 @@ export function checkTargets(root: string): Problem[] {
     ids.add(entry.id);
     if (!(TARGET_KINDS as readonly string[]).includes(entry.kind)) {
       invalid(`target "${entry.id}": kind must be one of ${TARGET_KINDS.join(', ')}`);
+    }
+    if (entry.role !== undefined && !(TARGET_ROLES as readonly unknown[]).includes(entry.role)) {
+      invalid(`target "${entry.id}": role must be ${TARGET_ROLES.join(' or ')}, or left out`);
     }
     const path = targetPath(root, entry as unknown as Target);
     if (!existsSync(path) || !statSync(path).isDirectory()) {

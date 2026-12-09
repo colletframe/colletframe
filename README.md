@@ -42,7 +42,7 @@ You work by talking to the agent; the agent works through ColletFrame skills. Th
 | `update-kb.rule` | Adds a process or application rule to `collet.kb/rules/`, after the human approves |
 | `colletframe` | Version, health and updates of the installation |
 
-These base skills are always installed. The stages of a way of working come in **workflow packages**, chosen per workspace: `feature` (`@colletframe/workflow-feature`) builds functionality from a list of requirements, task.new → … → task.done. Each task records the workflow it follows.
+These base skills are always installed. The stages of a way of working come in **workflow packages**, chosen per workspace: `feature` (`@colletframe/workflow-feature`) builds functionality from a list of requirements, task.new → … → task.done; `reverse` (`@colletframe/workflow-reverse`) rewrites an existing system: it builds on `feature` and adds two stages before planning — `reverse` describes the legacy behaviour the task touches in Gherkin and checks full coverage, `gap-analysis` puts every difference with the new requirements to the human. A target with `"role": "legacy"` is only read, never changed. Each task records the workflow it follows.
 
 Every file the agent writes — documentation, rules, task artifacts, commits — is in English, whatever language you talk to it in.
 
@@ -95,6 +95,7 @@ CLAUDE.md, .claude/       generated agent files
 | [`@colletframe/driver-claude-code`](packages/driver-claude-code) | Packages skills for Claude Code |
 | [`@colletframe/driver-cursor`](packages/driver-cursor) | Packages skills for Cursor |
 | [`@colletframe/workflow-feature`](packages/workflow-feature) | The feature workflow: build functionality from a list of requirements |
+| [`@colletframe/workflow-reverse`](packages/workflow-reverse) | The reverse workflow: rewrite an existing system, carrying its behaviour over |
 
 Design decisions are recorded in [docs/adr](docs/adr).
 

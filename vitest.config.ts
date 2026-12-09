@@ -11,6 +11,7 @@ export default defineConfig({
       '@colletframe/driver-claude-code': src('driver-claude-code'),
       '@colletframe/driver-cursor': src('driver-cursor'),
       '@colletframe/workflow-feature': src('workflow-feature'),
+      '@colletframe/workflow-reverse': src('workflow-reverse'),
     },
   },
   test: {

@@ -4,6 +4,7 @@ import { claudeCodeDriver } from '@colletframe/driver-claude-code';
 import { cursorDriver } from '@colletframe/driver-cursor';
 import { loadSkills } from '@colletframe/skills';
 import { featureWorkflow } from '@colletframe/workflow-feature';
+import { reverseWorkflow } from '@colletframe/workflow-reverse';
 
 /** The version of this CLI, read from its own package.json. */
 export function selfVersion(): string {
@@ -16,7 +17,7 @@ export function currentRelease(): Release {
   return {
     version: selfVersion(),
     skills: loadSkills(),
-    workflows: [featureWorkflow()],
+    workflows: [featureWorkflow(), reverseWorkflow()],
     migrations,
     drivers: [claudeCodeDriver, cursorDriver],
   };

@@ -26,6 +26,18 @@ export const DELEGATED_AGENTS: readonly DelegatedAgent[] = [
     defaultTier: 'balanced',
   },
   { id: 'docs.diagrams', stage: 'docs', does: "reads the task's artifacts and diffs and writes the diagrams", defaultTier: 'balanced' },
+  {
+    id: 'reverse.scan',
+    stage: 'reverse',
+    does: 'reads the legacy code in the scope of the task and describes its behaviour as @L scenarios with code references',
+    defaultTier: 'balanced',
+  },
+  {
+    id: 'reverse.check',
+    stage: 'reverse',
+    does: 'walks the relevant legacy code independently and maps every place to the @L scenarios that cover it',
+    defaultTier: 'deep',
+  },
 ];
 
 /** `{{agent <id>}}` in a skill marks a place that hands work to a delegated agent. */
