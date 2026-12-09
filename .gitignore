@@ -3,3 +3,7 @@ dist/
 *.tsbuildinfo
 coverage/
 .e2e/
+# Per-developer ColletFrame files (never committed)
+colletframe.targets.json
+colletframe.git.json
+colletframe.models.json
