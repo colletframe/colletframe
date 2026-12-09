@@ -164,25 +164,44 @@ export function checkKnowledge(root: string): Problem[] {
   return problems;
 }
 
-/** Rules must lie in process/ or application/; a rule directly in collet.kb/rules/ has not been sorted yet. */
+/**
+ * Rules must lie in process/ or application/; a rule directly in collet.kb/rules/ has not been sorted yet.
+ * The old inbox is gone: proposals left in it are learned from with update-kb.point.
+ */
 export function checkRules(root: string): Problem[] {
   const dir = resolveIn(root, RULES_DIR);
   if (!existsSync(dir)) return [];
+  const problems: Problem[] = [];
+  const inbox = resolveIn(root, `${RULES_DIR}/inbox`);
+  const left = existsSync(inbox)
+    ? readdirSync(inbox, { withFileTypes: true })
+        .filter((entry) => entry.isFile() && entry.name !== '.gitkeep')
+        .map((entry) => entry.name)
+        .sort()
+    : [];
+  if (left.length > 0) {
+    problems.push({
+      severity: 'warning',
+      code: 'CF_RULES_INBOX',
+      message: `${left.length} proposal(s) left in ${RULES_DIR}/inbox/, which is no longer used: ${left.join(', ')}`,
+      hint: 'Run the `update-kb.point` skill on each proposal; once the human has decided, delete it from the inbox.',
+    });
+  }
   const unsorted = readdirSync(dir, { withFileTypes: true })
     .filter((entry) => entry.isFile() && entry.name !== '.gitkeep')
     .map((entry) => entry.name)
     .sort();
-  if (unsorted.length === 0) return [];
-  return [
-    {
+  if (unsorted.length > 0) {
+    problems.push({
       severity: 'warning',
       code: 'CF_RULES_UNSORTED',
       message: `${unsorted.length} rule(s) lie directly in ${RULES_DIR}/: ${unsorted.join(', ')}`,
       hint:
         `Sort them: for each rule, propose to the human whether it is a process rule (how we work, ${PROCESS_RULES_DIR}/) ` +
         `or an application rule (what the application uses or does, ${APPLICATION_RULES_DIR}/), and move it once the human approves.`,
-    },
-  ];
+    });
+  }
+  return problems;
 }
 
 /**

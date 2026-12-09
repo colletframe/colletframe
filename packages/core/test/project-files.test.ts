@@ -67,7 +67,6 @@ describe('rules folders', () => {
     write(join(root, 'collet.kb/rules/.gitkeep'), '');
     write(join(root, 'collet.kb/rules/process/use-npx.md'), '# Use npx\n');
     write(join(root, 'collet.kb/rules/application/esm-only.md'), '# ESM only\n');
-    write(join(root, 'collet.kb/rules/inbox/later.md'), '# Later\n');
     expect(checkRules(root)).toEqual([]);
     write(join(root, 'collet.kb/rules/b-rule.md'), '# B\n');
     write(join(root, 'collet.kb/rules/a-rule.md'), '# A\n');
@@ -76,6 +75,23 @@ describe('rules folders', () => {
     expect(problems[0]!.severity).toBe('warning');
     expect(problems[0]!.message).toContain('a-rule.md, b-rule.md');
     expect(problems[0]!.hint).toContain('the human approves');
+  });
+});
+
+describe('rules inbox', () => {
+  it('warns while proposals are left in the old inbox', () => {
+    const root = tempDir();
+    write(join(root, 'collet.kb/rules/process/.gitkeep'), '');
+    write(join(root, 'collet.kb/rules/inbox/.gitkeep'), '');
+    expect(checkRules(root)).toEqual([]);
+    write(join(root, 'collet.kb/rules/inbox/use-npx.md'), '# Use npx\n');
+    const problems = checkRules(root);
+    expect(codes(problems)).toEqual(['CF_RULES_INBOX']);
+    expect(problems[0]!.severity).toBe('warning');
+    expect(problems[0]!.message).toContain('use-npx.md');
+    expect(problems[0]!.hint).toContain('update-kb.point');
+    write(join(root, 'collet.kb/rules/loose.md'), '# Loose\n');
+    expect(codes(checkRules(root))).toEqual(['CF_RULES_INBOX', 'CF_RULES_UNSORTED']);
   });
 });
 
