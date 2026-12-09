@@ -50,7 +50,8 @@ export function delegationText(agent: DelegatedAgent): string {
     `take this agent's tier from \`agents["${agent.id}"]\`, or \`${agent.defaultTier}\` if it is not there; ` +
     `take that tier's model for this agent driver from \`tiers.<tier>\`; start the agent on that model ` +
     `(in Claude Code: a subagent with that model; in Cursor: the subagent \`colletframe-${agent.id.replace(/\./g, '-')}\` ` +
-    `from \`.cursor/agents/\`, which \`models.setup\` writes with that model) and give it what it needs. If \`${MODELS_FILE}\` is missing, ` +
+    `from \`.cursor/agents/\`; in GitHub Copilot: the custom agent \`colletframe-${agent.id.replace(/\./g, '-')}\` ` +
+    `from \`.github/agents/\`; \`models.setup\` writes both with that model) and give it what it needs. If \`${MODELS_FILE}\` is missing, ` +
     `run the \`models.setup\` skill first. If you cannot start an agent or choose its model, do this work yourself.`
   );
 }

@@ -1,0 +1,37 @@
+{
+  "name": "@colletframe/driver-copilot",
+  "version": "0.1.0-beta.4",
+  "description": "ColletFrame driver for GitHub Copilot: packages neutral skills into Copilot skills in .github/skills and generates .github/copilot-instructions.md.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/colletframe/colletframe.git",
+    "directory": "packages/driver-copilot"
+  },
+  "homepage": "https://github.com/colletframe/colletframe#readme",
+  "engines": {
+    "node": ">=20"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist",
+    "!dist/**/*.tsbuildinfo",
+    "README.md",
+    "NOTICE"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "dependencies": {
+    "@colletframe/core": "0.1.0-beta.4"
+  }
+}

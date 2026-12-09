@@ -296,7 +296,7 @@ export const HELP = `ColletFrame — an engineering process for AI-assisted deve
 Usage: npx @colletframe/cli <command> [options]
 
 Commands:
-  init      Create a workspace here (--dir <path>, --agent claude-code|cursor, --workflow <name>, --channel latest|beta);
+  init      Create a workspace here (--dir <path>, --agent claude-code|cursor|copilot, --workflow <name>, --channel latest|beta);
             one agent per workspace, default claude-code; --workflow is repeatable, default feature
   agent     Show the workspace's agent; agent set <id> switches to another one and syncs
   workflow  list | add <name> | remove <name>: change the installed workflow packages and sync

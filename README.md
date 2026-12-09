@@ -16,9 +16,9 @@ npx @colletframe/cli init
 git add -A && git commit -m "Install ColletFrame"
 ```
 
-`init` sets the workspace up for Claude Code. For Cursor, run `npx @colletframe/cli init --agent cursor` instead; a workspace is set up for one agent, and `npx @colletframe/cli agent set <id>` switches it later.
+`init` sets the workspace up for Claude Code. For Cursor, run `npx @colletframe/cli init --agent cursor` instead, and for GitHub Copilot (agent mode in VS Code and Visual Studio, or the Copilot CLI) `npx @colletframe/cli init --agent copilot`; a workspace is set up for one agent, and `npx @colletframe/cli agent set <id>` switches it later.
 
-Then open your agent in the workspace. ColletFrame generates the agent's instructions (`CLAUDE.md` for Claude Code, the always-applied rule `.cursor/rules/colletframe.mdc` for Cursor) and its skills (`.claude/skills/` or `.cursor/skills/`), so the agent starts onboarding by itself: it connects your already cloned repositories as targets, sets up conventions and connects the source of truth for documentation.
+Then open your agent in the workspace. ColletFrame generates the agent's instructions (`CLAUDE.md` for Claude Code, the always-applied rule `.cursor/rules/colletframe.mdc` for Cursor, `.github/copilot-instructions.md` for Copilot) and its skills (`.claude/skills/`, `.cursor/skills/` or `.github/skills/`; in `.github/` ColletFrame writes only these files of its own), so the agent starts onboarding by itself: it connects your already cloned repositories as targets, sets up conventions and connects the source of truth for documentation.
 
 ## Working through skills
 
@@ -58,7 +58,7 @@ Every file the agent writes â€” documentation, rules, task artifacts, commits â€
 
 | Command | What it does |
 |---|---|
-| `npx @colletframe/cli init` | Create a workspace in the current directory; `--agent claude-code|cursor` chooses the agent (default `claude-code`, one per workspace), `--workflow <name>` the workflow packages (default `feature`) |
+| `npx @colletframe/cli init` | Create a workspace in the current directory; `--agent claude-code|cursor|copilot` chooses the agent (default `claude-code`, one per workspace), `--workflow <name>` the workflow packages (default `feature`) |
 | `npx @colletframe/cli agent` | Show the workspace's agent; `agent set <id>` switches to another one: the old agent's files are removed and the new one's generated |
 | `npx @colletframe/cli workflow` | `list`, `add <name>`, `remove <name>`: change the installed workflow packages |
 | `npx @colletframe/cli status` | Pinned version, file state, available updates |
@@ -94,6 +94,7 @@ CLAUDE.md, .claude/       generated agent files
 | [`@colletframe/skills`](packages/skills) | Agent-neutral skills |
 | [`@colletframe/driver-claude-code`](packages/driver-claude-code) | Packages skills for Claude Code |
 | [`@colletframe/driver-cursor`](packages/driver-cursor) | Packages skills for Cursor |
+| [`@colletframe/driver-copilot`](packages/driver-copilot) | Packages skills for GitHub Copilot |
 | [`@colletframe/workflow-feature`](packages/workflow-feature) | The feature workflow: build functionality from a list of requirements |
 | [`@colletframe/workflow-reverse`](packages/workflow-reverse) | The reverse workflow: rewrite an existing system, carrying its behaviour over |
 
