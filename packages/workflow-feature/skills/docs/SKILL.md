@@ -15,7 +15,7 @@ tasks/active/<id>/docs/
 └── index.html    the page the human opens
 ```
 
-You write `docs.md`; `index.html` is built from it by this skill's script and template, which come with the skill. The page loads the workspace's one copy of Mermaid, `.colletframe/vendor/mermaid.min.js`, so it opens offline and Mermaid is not copied into tasks. Nothing has to be installed: the script needs only Node.js.
+You write `docs.md`; `index.html` is built from it by this skill's script and template, which come with the skill. The page loads the workspace's one copy of Mermaid, `.colletframe/vendor/mermaid.min.js`, so it opens offline and Mermaid is not copied into tasks. Nothing has to be installed: the script needs only Node.js. The page is styled with the ColletFrame brand assets in the skill's `brand/` folder (style, diagram theme, icons and tokens, see `brand/LICENSE.md`); the script puts them inline, so the page is one file and marked as made with ColletFrame.
 
 ## Steps
 

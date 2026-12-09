@@ -44,6 +44,7 @@ function makeRelease(version, customize) {
     mkdirSync(to, { recursive: true });
     cpSync(join(from, 'dist'), join(to, 'dist'), { recursive: true });
     if (existsSync(join(from, 'skills'))) cpSync(join(from, 'skills'), join(to, 'skills'), { recursive: true });
+    if (existsSync(join(from, 'brand'))) cpSync(join(from, 'brand'), join(to, 'brand'), { recursive: true });
     if (existsSync(join(from, 'workflow.json'))) cpSync(join(from, 'workflow.json'), join(to, 'workflow.json'));
     const pkg = JSON.parse(readFileSync(join(from, 'package.json'), 'utf8'));
     pkg.version = version;

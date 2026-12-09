@@ -1,0 +1,12 @@
+# ColletFrame brand assets in the CLI
+
+These files come unchanged from the ColletFrame brand repository (https://github.com/colletframe/brand, commit 094b813).
+
+| File | From | Terms |
+|---|---|---|
+| `ansi.json` | `cli/ansi.json` | Apache License 2.0 |
+| `banner.json` | `cli/banner.json` | In-product mark: see below |
+
+`ansi.json` is licensed like the rest of this package (see `LICENSE` in the package). The license grants no rights to the ColletFrame trademarks (Section 6).
+
+`banner.json` holds the collet mark and the name ColletFrame, trademarks of ColletFrame. It may be included, unchanged, in the ColletFrame software and in forks of it, to show the software's origin. It may not be used as the name, logo or branding of a different product, including a renamed fork, or outside software derived from ColletFrame. All other rights are reserved.

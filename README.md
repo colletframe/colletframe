@@ -62,7 +62,7 @@ Every file the agent writes â€” documentation, rules, task artifacts, commits â€
 | `npx @colletframe/cli sync` | Regenerate framework files and apply migrations for the pinned version |
 | `npx @colletframe/cli update` | Plan an update; apply it with `--yes` |
 
-Every command accepts `--json`. The primary user of the CLI is an agent: output is machine-readable, and errors carry a `code` and a `hint`.
+Every command accepts `--json`. The primary user of the CLI is an agent: output is machine-readable, and errors carry a `code` and a `hint`. In a terminal the CLI prints in the ColletFrame colours and greets you with its banner; there is no colour without a terminal, with `--json` or with `NO_COLOR` set.
 
 ## Workspace layout
 

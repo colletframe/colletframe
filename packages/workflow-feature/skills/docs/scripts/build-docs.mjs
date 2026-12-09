@@ -49,7 +49,9 @@ export function render(markdown) {
       for (i++; i < lines.length && !lines[i].startsWith('```'); i++) body.push(lines[i]);
       i++;
       const code = escape(body.join('\n'));
-      html.push(fence[1] === 'mermaid' ? `<pre class="mermaid">${code}</pre>` : `<pre><code>${code}</code></pre>`);
+      html.push(
+        fence[1] === 'mermaid' ? `<div class="cf-panel cf-diagram"><pre class="mermaid">${code}</pre></div>` : `<pre><code>${code}</code></pre>`,
+      );
       continue;
     }
     const heading = line.match(/^(#{1,3})\s+(.*)$/);
@@ -72,9 +74,9 @@ export function render(markdown) {
       const rows = [];
       for (i += 2; i < lines.length && /^\s*\|/.test(lines[i]); i++) rows.push(cells(lines[i]));
       html.push(
-        `<table><thead><tr>${head.map((c) => `<th>${inline(c)}</th>`).join('')}</tr></thead><tbody>` +
+        `<div class="cf-panel cf-scroll"><table class="cf-table"><thead><tr>${head.map((c) => `<th>${inline(c)}</th>`).join('')}</tr></thead><tbody>` +
           rows.map((row) => `<tr>${row.map((c) => `<td>${inline(c)}</td>`).join('')}</tr>`).join('') +
-          '</tbody></table>',
+          '</tbody></table></div>',
       );
       continue;
     }
@@ -110,6 +112,30 @@ export function render(markdown) {
   return { title: title ?? 'Task documentation', content: html.join('\n'), nav: `<ul>${navHtml}</ul>` };
 }
 
+/**
+ * The ColletFrame brand assets shipped with this skill in `brand/` (see `brand/LICENSE.md`). They go inline
+ * into the page, so it stays one file that opens offline and moves with the task folder.
+ */
+export function brandAssets() {
+  const asset = (name) => readFileSync(join(here, '..', 'brand', name), 'utf8').trim();
+  const theme = (name) => {
+    const { theme: base, themeVariables } = JSON.parse(asset(name));
+    return JSON.stringify({ theme: base, themeVariables });
+  };
+  return {
+    tokens: asset('tokens.css'),
+    report: asset('report.css'),
+    icons: `${asset('mark.svg')}\n${asset('sprite.svg')}`,
+    mermaidLight: theme('mermaid-light.json'),
+    mermaidDark: theme('mermaid-dark.json'),
+  };
+}
+
+/** Replaces every {{name}} in one pass, so text inside a value is never read as a placeholder. */
+export function fill(template, values) {
+  return template.replace(/\{\{(\w+)\}\}/g, (match, name) => (name in values ? values[name] : match));
+}
+
 function workspaceRoot(from) {
   for (let dir = resolve(from); ; dir = dirname(dir)) {
     if (existsSync(join(dir, 'colletframe.json')) || existsSync(join(dir, 'colletframe.lock.json'))) return dir;
@@ -125,12 +151,14 @@ export function build(taskDir) {
   if (!root) throw new Error(`${taskDir} is not inside a ColletFrame workspace`);
   const mermaid = relative(docsDir, join(root, '.colletframe', 'vendor', 'mermaid.min.js')).split('\\').join('/');
   const page = render(readFileSync(source, 'utf8'));
-  const template = readFileSync(join(here, '..', 'template.html'), 'utf8');
-  const html = template
-    .replace(/\{\{title\}\}/g, escape(page.title))
-    .replace('{{nav}}', page.nav)
-    .replace('{{content}}', page.content)
-    .replace('{{mermaid}}', mermaid);
+  const html = fill(readFileSync(join(here, '..', 'template.html'), 'utf8'), {
+    title: escape(page.title),
+    nav: page.nav,
+    content: page.content,
+    mermaid,
+    date: new Date().toISOString().slice(0, 10),
+    ...brandAssets(),
+  });
   writeFileSync(join(docsDir, 'index.html'), html);
   return { file: join(docsDir, 'index.html'), mermaid, vendorPresent: existsSync(join(root, '.colletframe', 'vendor', 'mermaid.min.js')) };
 }
