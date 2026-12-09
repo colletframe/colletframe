@@ -1,0 +1,121 @@
+/* ColletFrame HTML report theme (colletframe render).
+   Needs tokens.css loaded first. Dark by default, light via [data-theme="light"] or prefers-color-scheme, print is always light.
+   Icons: inline SVG <use href="sprite.svg#cf-..."> from brand/icons/sprite.svg, sized by .i. */
+
+.cf-report { max-width: 1120px; margin: 0 auto; padding: 40px max(4vw, 16px) 64px; font: 15px/1.55 var(--cf-font-text); color: var(--cf-text); }
+.cf-report *, .cf-report *::before, .cf-report *::after { box-sizing: border-box; min-width: 0; }
+body:has(> .cf-report) { margin: 0; background: var(--cf-bg); }
+
+/* type */
+.cf-report h1, .cf-report h2, .cf-report h3 { font-family: var(--cf-font-display); letter-spacing: -0.02em; line-height: 1.1; margin: 0; }
+.cf-report h1 { font-size: clamp(28px, 3.6vw, 38px); font-weight: 700; }
+.cf-report h2 { font-size: 22px; font-weight: 600; margin: 40px 0 14px; }
+.cf-report h3 { font-size: 16px; font-weight: 600; letter-spacing: -0.01em; }
+.cf-report p { margin: 0 0 10px; }
+.cf-report code, .cf-report .mono { font-family: var(--cf-font-mono); font-size: 13px; }
+.cf-report code { overflow-wrap: anywhere; }
+.cf-report a { color: var(--cf-accent); text-decoration-thickness: 1px; text-underline-offset: 2px; }
+.cf-report .muted { color: var(--cf-text-muted); }
+
+/* icons */
+.cf-report .i { width: 18px; height: 18px; flex: none; vertical-align: -4px; }
+.cf-report .i.lg { width: 24px; height: 24px; }
+
+/* header */
+.cf-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px 32px; align-items: end; padding-bottom: 24px; border-bottom: 1px solid var(--cf-line); }
+.cf-crumbs { display: flex; flex-wrap: wrap; gap: 6px 14px; color: var(--cf-text-muted); font-size: 13px; margin-bottom: 10px; }
+.cf-crumbs span { display: inline-flex; align-items: center; gap: 6px; }
+.cf-brand { display: inline-flex; align-items: center; gap: 8px; font: 600 14px var(--cf-font-display); letter-spacing: -0.01em; color: var(--cf-text); }
+.cf-brand svg { width: 18px; height: 18px; }
+
+/* status pill */
+.cf-pill { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px 3px 7px; border-radius: var(--cf-radius-pill); font-size: 13px; font-weight: 500; white-space: nowrap; border: 1px solid color-mix(in srgb, currentColor 30%, transparent); background: color-mix(in srgb, currentColor 10%, transparent); }
+.cf-pill .i { width: 16px; height: 16px; vertical-align: 0; }
+.s-done { color: var(--cf-success); }
+.s-progress { color: var(--cf-accent); }
+.s-waiting { color: var(--cf-warning); }
+.s-failed { color: var(--cf-error); }
+.s-stale, .s-pending { color: var(--cf-text-subtle); }
+
+/* model tier badge */
+.cf-tier { display: inline-flex; align-items: center; gap: 4px; padding: 1px 7px 1px 4px; border-radius: var(--cf-radius-sm); font: 12px var(--cf-font-mono); color: var(--cf-text-muted); background: var(--cf-bg-sunken); border: 1px solid var(--cf-line); white-space: nowrap; }
+.cf-tier .i { width: 14px; height: 14px; vertical-align: 0; }
+.cf-tier.deep { color: var(--cf-accent); }
+
+/* figures */
+.cf-figs { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0; background: var(--cf-bg-elev); border: 1px solid var(--cf-line); border-radius: var(--cf-radius-lg); overflow: hidden; margin-top: 24px; }
+.cf-figs div { padding: 14px 16px; box-shadow: 1px 0 0 var(--cf-line), 0 1px 0 var(--cf-line); }
+.cf-figs b { display: block; font: 600 26px/1.1 var(--cf-font-display); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.cf-figs span { font-size: 13px; color: var(--cf-text-muted); }
+
+/* stage track */
+.cf-track { display: grid; grid-template-columns: repeat(var(--n, 8), minmax(0, 1fr)); counter-reset: st; position: relative; }
+.cf-track li { list-style: none; position: relative; padding: 0 6px 0 0; }
+.cf-track li::before { content: ""; position: absolute; top: 15px; left: 32px; right: 4px; height: 2px; background: var(--cf-line); }
+.cf-track li:last-child::before { display: none; }
+.cf-track li.done::before { background: var(--cf-success); }
+.cf-track .node { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; border: 1.5px solid var(--cf-line-strong); background: var(--cf-bg); color: var(--cf-text-subtle); position: relative; }
+.cf-track .node .i { width: 18px; height: 18px; vertical-align: 0; }
+.cf-track li.done .node { border-color: var(--cf-success); color: var(--cf-success); }
+.cf-track li.progress .node { border-color: var(--cf-accent); color: var(--cf-on-accent); background: var(--cf-accent); }
+.cf-track li.waiting .node { border-color: var(--cf-warning); color: var(--cf-warning); }
+.cf-track li.failed .node { border-color: var(--cf-error); color: var(--cf-error); }
+.cf-track .name { display: block; margin-top: 8px; font: 12px var(--cf-font-mono); color: var(--cf-text-muted); overflow-wrap: anywhere; }
+.cf-track li.progress .name, .cf-track li.waiting .name { color: var(--cf-text); }
+.cf-track ol { margin: 0; padding: 0; }
+
+/* panels and tables */
+.cf-panel { background: var(--cf-bg-elev); border: 1px solid var(--cf-line); border-radius: var(--cf-radius-lg); }
+.cf-scroll { overflow-x: auto; }
+.cf-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.cf-table th { text-align: left; font-weight: 500; font-size: 13px; color: var(--cf-text-muted); padding: 10px 14px; border-bottom: 1px solid var(--cf-line); white-space: nowrap; }
+.cf-table td { padding: 12px 14px; border-bottom: 1px solid var(--cf-line); vertical-align: middle; }
+.cf-table tr:last-child td { border-bottom: 0; }
+.cf-table .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cf-target { display: flex; align-items: center; gap: 10px; font-weight: 600; }
+.cf-target small { display: block; font: 12px var(--cf-font-mono); color: var(--cf-text-subtle); font-weight: 400; }
+.cf-gates { display: flex; gap: 4px; flex-wrap: wrap; }
+.cf-gate { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: var(--cf-radius-sm); background: color-mix(in srgb, currentColor 12%, transparent); }
+.cf-gate .i { width: 16px; height: 16px; vertical-align: 0; }
+
+/* lists */
+.cf-grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.cf-list { list-style: none; margin: 0; padding: 4px 0; }
+.cf-list li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 10px 16px; border-bottom: 1px solid var(--cf-line); }
+.cf-list li:last-child { border-bottom: 0; }
+.cf-panel > h3 { padding: 14px 16px 4px; }
+
+/* callout (waiting for human) */
+.cf-callout { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; padding: 14px 16px; border-radius: var(--cf-radius-lg); border: 1px solid color-mix(in srgb, var(--cf-warning) 40%, transparent); background: color-mix(in srgb, var(--cf-warning) 8%, transparent); margin-top: 20px; }
+.cf-callout .i { color: var(--cf-warning); }
+
+/* code */
+.cf-report pre:not(.mermaid) { background: var(--cf-bg-sunken); border: 1px solid var(--cf-line); border-radius: var(--cf-radius-md); padding: 12px 14px; overflow-x: auto; font: 13px/1.6 var(--cf-font-mono); }
+
+/* mermaid */
+.cf-diagram { padding: 16px; overflow-x: auto; }
+.cf-diagram .mermaid { margin: 0; font: 14px var(--cf-font-text); background: none; }
+.cf-diagram svg { max-width: 100%; height: auto; }
+
+.cf-foot { margin-top: 48px; padding-top: 16px; border-top: 1px solid var(--cf-line); font-size: 13px; color: var(--cf-text-subtle); display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+
+@media (max-width: 760px) {
+  .cf-head { grid-template-columns: minmax(0, 1fr); }
+  .cf-grid2 { grid-template-columns: minmax(0, 1fr); }
+  .cf-track { grid-template-columns: repeat(4, minmax(0, 1fr)); row-gap: 18px; }
+  .cf-track li:nth-child(4n)::before { display: none; }
+}
+
+@media print {
+  :root, [data-theme] {
+    --cf-bg: #ffffff; --cf-bg-elev: #ffffff; --cf-bg-sunken: #f4f5f8; --cf-line: #d5d8e1; --cf-line-strong: #a0a6b8;
+    --cf-text: #000000; --cf-text-muted: #3a3f4e; --cf-text-subtle: #525a6e; --cf-accent: #4a3bc8; --cf-on-accent: #ffffff;
+    --cf-success: #0a7a55; --cf-warning: #8f5600; --cf-error: #b0262c; --cf-info: #1f6fb0;
+    color-scheme: light;
+  }
+  .cf-report { max-width: none; padding: 0; font-size: 11pt; }
+  .cf-report a { color: inherit; }
+  .cf-panel, .cf-figs, .cf-callout, .cf-table tr { break-inside: avoid; }
+  .cf-report h2 { break-after: avoid; }
+  .cf-pill, .cf-gate { background: none; }
+}

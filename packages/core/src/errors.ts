@@ -8,6 +8,7 @@ export type ErrorCode =
   | 'CF_CONFIG_INVALID'
   | 'CF_LOCK_INVALID'
   | 'CF_UNKNOWN_AGENT'
+  | 'CF_ONE_AGENT'
   | 'CF_CONFLICT'
   | 'CF_VERSION_NOT_FOUND'
   | 'CF_APPROVAL_REQUIRED'

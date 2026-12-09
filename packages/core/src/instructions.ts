@@ -50,7 +50,7 @@ export function renderInstructions(skills: Skill[], options: InstructionsOptions
     '',
     'This repository is a ColletFrame workspace. ColletFrame drives the work on the product: tasks go through a workflow, and changes land in the code repositories connected as targets. The code repositories contain no ColletFrame files.',
     '',
-    'Work only through the ColletFrame skills listed below. Every step is written in its skill; follow it and use its templates instead of improvising. The ColletFrame CLI, `npx @colletframe/cli`, only manages delivery (`init`, `status`, `doctor`, `sync`, `update`); it is not used for the work itself.',
+    'Work only through the ColletFrame skills listed below. Every step is written in its skill; follow it and use its templates instead of improvising. The ColletFrame CLI, `npx @colletframe/cli`, only manages delivery (`init`, `agent`, `status`, `doctor`, `sync`, `update`); it is not used for the work itself.',
     '',
     '## At the start of every session',
     '',

@@ -8,6 +8,7 @@ export * from './config.js';
 export * from './lock.js';
 export * from './workspace.js';
 export * from './gitignore.js';
+export * from './gitattributes.js';
 export * from './instructions.js';
 export * from './project-files.js';
 export * from './agents.js';

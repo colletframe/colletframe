@@ -7,3 +7,7 @@ This product is licensed under the Apache License, Version 2.0 (see LICENSE).
 This package depends on Mermaid (https://mermaid.js.org), licensed under the MIT License; ColletFrame delivers its
 built file, its license and its third-party notices to a workspace as .colletframe/vendor/mermaid.min.js,
 .colletframe/vendor/mermaid.LICENSE and .colletframe/vendor/mermaid.THIRD_PARTY_NOTICES.
+
+The docs skill ships ColletFrame brand assets in skills/docs/brand/: the report style, design tokens, Mermaid themes and
+icons (Apache License 2.0) and the collet mark (mark.svg, included unchanged under the in-product mark terms).
+See skills/docs/brand/LICENSE.md.

@@ -72,6 +72,42 @@ describe('docs page', () => {
     }
   });
 
+  it('styles the page with the brand assets inline and marks it as made with ColletFrame', () => {
+    const root = workspace();
+    const task = join(root, 'tasks/active/CF-2-brand');
+    mkdirSync(join(task, 'docs'), { recursive: true });
+    writeFileSync(join(task, 'docs/docs.md'), source);
+    build(task);
+    const html = readFileSync(join(task, 'docs/index.html'), 'utf8');
+    expect(html).not.toMatch(/\{\{\w+\}\}/);
+    expect(html).toContain('--cf-accent');
+    expect(html).toContain('.cf-report {');
+    expect(html).toContain('<symbol id="cf-mark"');
+    expect(html).toContain('<symbol id="cf-stage-docs"');
+    expect(html).toContain('<span class="cf-brand"><svg aria-hidden="true"><use href="#cf-mark"/></svg>ColletFrame</span>');
+    expect(html).toContain('Made with ColletFrame');
+    expect(html).toContain('"primaryBorderColor":"#5b4bea"');
+    expect(html).toContain('<div class="cf-panel cf-diagram"><pre class="mermaid">');
+    expect(html).toContain('<table class="cf-table">');
+    expect(html).not.toMatch(/<link[^>]+href="https?:/);
+  });
+
+  it('ships only the brand assets licensed for the product, with their terms', () => {
+    const docs = featureWorkflow().skills.find((s) => s.id === 'docs')!;
+    const brand = docs.files.filter((f) => f.path.startsWith('brand/')).map((f) => f.path).sort();
+    expect(brand).toEqual([
+      'brand/LICENSE.md',
+      'brand/mark.svg',
+      'brand/mermaid-dark.json',
+      'brand/mermaid-light.json',
+      'brand/report.css',
+      'brand/sprite.svg',
+      'brand/tokens.css',
+    ]);
+    const license = docs.files.find((f) => f.path === 'brand/LICENSE.md')!.content;
+    for (const path of brand) if (path !== 'brand/LICENSE.md') expect(license).toContain('`' + path.slice('brand/'.length) + '`');
+  });
+
   it('refuses a task without docs.md', () => {
     const root = workspace();
     expect(() => build(join(root, 'tasks/active/none'))).toThrow(/docs\.md does not exist/);

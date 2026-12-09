@@ -5,15 +5,18 @@ function ignored(lines: string[], entry: string): boolean {
   return lines.some((line) => line.trim() === entry || line.trim() === `/${entry}`);
 }
 
-/** Per-developer files that are missing from the workspace `.gitignore`. */
-export function missingIgnores(root: string): string[] {
+/**
+ * Per-developer files that are missing from the workspace `.gitignore`: the ColletFrame files
+ * every workspace has, and `extra` entries of the workspace's agent.
+ */
+export function missingIgnores(root: string, extra: readonly string[] = []): string[] {
   const lines = (readText(resolveIn(root, '.gitignore')) ?? '').split(/\r?\n/);
-  return LOCAL_FILES.filter((entry) => !ignored(lines, entry));
+  return [...new Set([...LOCAL_FILES, ...extra])].filter((entry) => !ignored(lines, entry));
 }
 
 /** Adds the per-developer files to `.gitignore`, keeping whatever is already there. */
-export function ensureGitignore(root: string): string[] {
-  const missing = missingIgnores(root);
+export function ensureGitignore(root: string, extra: readonly string[] = []): string[] {
+  const missing = missingIgnores(root, extra);
   if (missing.length === 0) return [];
   const path = resolveIn(root, '.gitignore');
   const current = readText(path) ?? '';

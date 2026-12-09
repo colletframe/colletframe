@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { migrations, type Release } from '@colletframe/core';
 import { claudeCodeDriver } from '@colletframe/driver-claude-code';
+import { cursorDriver } from '@colletframe/driver-cursor';
 import { loadSkills } from '@colletframe/skills';
 import { featureWorkflow } from '@colletframe/workflow-feature';
 import { reverseWorkflow } from '@colletframe/workflow-reverse';
@@ -18,6 +19,6 @@ export function currentRelease(): Release {
     skills: loadSkills(),
     workflows: [featureWorkflow(), reverseWorkflow()],
     migrations,
-    drivers: [claudeCodeDriver],
+    drivers: [claudeCodeDriver, cursorDriver],
   };
 }

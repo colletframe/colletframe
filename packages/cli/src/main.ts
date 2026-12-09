@@ -1,12 +1,16 @@
 import { ColletError } from '@colletframe/core';
 import { flagBool, parseArgs } from './args.js';
-import { HELP, doctorCommand, initCommand, statusCommand, syncCommand, updateCommand, workflowCommand, type CommandResult, type Io } from './commands.js';
+import { HELP, agentCommand, doctorCommand, initCommand, statusCommand, syncCommand, updateCommand, workflowCommand, type CommandResult, type Io } from './commands.js';
 import { decideLaunch, runVersion } from './launcher.js';
+import { banner, colourEnabled, painter } from './brand.js';
 import { currentRelease, selfVersion } from './release.js';
 
 /** Runs the CLI and returns the exit code. Separate from bin.ts so tests can call it. */
-export async function main(argv: string[], io: Io): Promise<number> {
+export async function main(argv: string[], ioIn: Io): Promise<number> {
   const json = argv.includes('--json');
+  const colour = colourEnabled({ isTTY: ioIn.isTTY === true, json, env: ioIn.env });
+  const io: Io = { ...ioIn, paint: painter(colour, ioIn.env) };
+  const paint = io.paint!;
   try {
     const self = selfVersion();
     const decision = decideLaunch(argv, io.cwd, io.env, self);
@@ -19,7 +23,8 @@ export async function main(argv: string[], io: Io): Promise<number> {
       return 0;
     }
     if (flagBool(args, 'help') || args.command === 'help' || args.command === '-h') {
-      io.out(HELP);
+      // Help greets the user: the banner comes first, only in a terminal.
+      io.out(io.isTTY && !json ? `${banner(self, paint).join('\n')}\n\n${HELP}` : HELP);
       return 0;
     }
 
@@ -40,6 +45,9 @@ export async function main(argv: string[], io: Io): Promise<number> {
         break;
       case 'update':
         result = await updateCommand(args, io, release);
+        break;
+      case 'agent':
+        result = agentCommand(args, io, release);
         break;
       case 'workflow':
         result = workflowCommand(args, io, release);

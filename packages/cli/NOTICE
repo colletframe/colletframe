@@ -3,3 +3,6 @@ Copyright 2026 The ColletFrame Authors
 
 This product is licensed under the Apache License, Version 2.0 (see LICENSE).
 "ColletFrame" and the ColletFrame logo are trademarks of their owner; the license does not grant permission to use them (Apache License 2.0, Section 6).
+
+The brand/ folder holds ColletFrame brand assets: the terminal palette (ansi.json, Apache License 2.0) and the CLI banner
+(banner.json, the collet mark and the name, included unchanged under the in-product mark terms). See brand/LICENSE.md.

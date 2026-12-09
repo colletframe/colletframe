@@ -43,6 +43,16 @@ export interface AgentDriver {
   title: string;
   /** Renders the agent's files: packaged skills and the instructions file with the skill registry. */
   render(skills: Skill[], context: RenderContext): GeneratedFile[];
+  /**
+   * `.gitattributes` patterns that cover the files `render` writes. They go into the managed
+   * block that keeps LF line endings on every machine, so a fresh clone matches the lock.
+   */
+  generatedPatterns?: string[];
+  /**
+   * Per-developer files of this agent that must stay out of git, as `.gitignore` entries,
+   * e.g. the personal subagent files that the `models.setup` skill writes for Cursor.
+   */
+  localIgnores?: string[];
 }
 
 export interface MigrationContext {

@@ -9,7 +9,7 @@ import type { Problem } from './model.js';
  * them; it only tells the agent what is wrong so the right skill can fix it.
  */
 
-export const TARGET_KINDS = ['frontend', 'backend', 'mobile', 'infra', 'docs', 'other'] as const;
+export const TARGET_KINDS = ['frontend', 'backend', 'mobile', 'infra', 'docs', 'tool', 'brand', 'other'] as const;
 export const GIT_LEVELS = ['allow', 'ask', 'never'] as const;
 export const KNOWLEDGE_ADAPTERS = ['atlassian-mcp', 'local-wiki', 'manual'] as const;
 export const TASK_ID_PLACEHOLDERS = ['key', 'number', 'slug', 'date'] as const;

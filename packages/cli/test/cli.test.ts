@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { existsSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { parseArgs } from '../src/args.js';
@@ -117,6 +117,71 @@ describe('main', () => {
     expect(await main(['workflow', 'remove', 'reverse', '--json'], t.io)).toBe(0);
     expect(JSON.parse(t.out.pop()!)).toMatchObject({ deleted: expect.arrayContaining(['.claude/skills/colletframe-reverse/SKILL.md']) });
     expect(await main(['workflow', 'add', 'reverse', '--json'], t.io)).toBe(0);
+  });
+
+  it('sets a workspace up for Cursor with --agent cursor', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'colletframe-main-'));
+    const t = io(dir);
+    expect(await main(['init', '--agent', 'cursor', '--json'], t.io)).toBe(0);
+    const report = JSON.parse(t.out.pop()!);
+    expect(report).toMatchObject({
+      agents: ['cursor'],
+      written: expect.arrayContaining(['.cursor/rules/colletframe.mdc', '.cursor/skills/colletframe-onboarding/SKILL.md', '.cursor/skills/colletframe-docs/scripts/build-docs.mjs']),
+    });
+    expect(report.written.some((p: string) => p === 'CLAUDE.md' || p.startsWith('.claude/'))).toBe(false);
+    expect(readFileSync(join(dir, '.gitignore'), 'utf8')).toContain('.cursor/agents/colletframe-*.md');
+    expect(readFileSync(join(dir, '.gitattributes'), 'utf8')).toContain('.cursor/skills/colletframe*/** text eol=lf');
+    expect(await main(['doctor', '--json'], t.io)).toBe(0);
+  });
+
+  it('refuses two agents in one workspace', async () => {
+    for (const argv of [['init', '--agent', 'claude-code', '--agent', 'cursor', '--json'], ['init', '--agent', 'claude-code,cursor', '--json']]) {
+      const dir = mkdtempSync(join(tmpdir(), 'colletframe-main-'));
+      const t = io(dir);
+      expect(await main(argv, t.io)).toBe(1);
+      expect(JSON.parse(t.out.pop()!)).toMatchObject({ error: { code: 'CF_ONE_AGENT' } });
+      expect(existsSync(join(dir, 'colletframe.json'))).toBe(false);
+    }
+  });
+
+  it('switches the agent with agent set, changing nothing else', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'colletframe-main-'));
+    const t = io(dir);
+    expect(await main(['init', '--json'], t.io)).toBe(0);
+    mkdirSync(join(dir, 'overrides/skills/task.new'), { recursive: true });
+    writeFileSync(join(dir, 'overrides/skills/task.new/SKILL.md'), '# My task.new\n');
+    writeFileSync(join(dir, 'collet.kb/rules/process/keep.md'), 'a rule\n');
+    mkdirSync(join(dir, 'tasks/active/T-1'), { recursive: true });
+    writeFileSync(join(dir, 'tasks/active/T-1/manifest.json'), '{}\n');
+
+    expect(await main(['agent', 'set', 'cursor', '--json'], t.io)).toBe(0);
+    const report = JSON.parse(t.out.pop()!);
+    expect(report).toMatchObject({ from: ['claude-code'], to: 'cursor', deleted: expect.arrayContaining(['CLAUDE.md', '.claude/skills/colletframe/SKILL.md']) });
+    expect(existsSync(join(dir, 'CLAUDE.md'))).toBe(false);
+    expect(readFileSync(join(dir, '.cursor/skills/colletframe-task-new/SKILL.md'), 'utf8')).toContain('# My task.new');
+    expect(readFileSync(join(dir, 'overrides/skills/task.new/SKILL.md'), 'utf8')).toBe('# My task.new\n');
+    expect(readFileSync(join(dir, 'collet.kb/rules/process/keep.md'), 'utf8')).toBe('a rule\n');
+    expect(readFileSync(join(dir, 'tasks/active/T-1/manifest.json'), 'utf8')).toBe('{}\n');
+    expect(JSON.parse(readFileSync(join(dir, 'colletframe.json'), 'utf8')).agents).toEqual(['cursor']);
+
+    expect(await main(['agent', '--json'], t.io)).toBe(0);
+    expect(JSON.parse(t.out.pop()!)).toMatchObject({ agents: ['cursor'] });
+    expect(await main(['doctor', '--json'], t.io)).toBe(0);
+    expect(await main(['agent', 'set', 'copilot', '--json'], t.io)).toBe(1);
+    expect(JSON.parse(t.out.pop()!)).toMatchObject({ error: { code: 'CF_UNKNOWN_AGENT' } });
+  });
+
+  it('doctor reports a workspace with more than one agent', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'colletframe-main-'));
+    const t = io(dir);
+    expect(await main(['init', '--json'], t.io)).toBe(0);
+    const config = JSON.parse(readFileSync(join(dir, 'colletframe.json'), 'utf8'));
+    writeFileSync(join(dir, 'colletframe.json'), JSON.stringify({ ...config, agents: ['claude-code', 'cursor'] }));
+    expect(await main(['doctor', '--json'], t.io)).toBe(1);
+    expect(JSON.parse(t.out.pop()!).problems).toContainEqual(expect.objectContaining({ code: 'CF_ONE_AGENT', severity: 'error' }));
+    expect(await main(['agent', 'set', 'claude-code', '--json'], t.io)).toBe(0);
+    t.out.pop();
+    expect(await main(['doctor', '--json'], t.io)).toBe(0);
   });
 
   it('initializes with the workflows it is given', async () => {
