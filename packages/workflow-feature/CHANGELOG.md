@@ -1,5 +1,20 @@
 # @colletframe/workflow-feature
 
+## 0.1.0-beta.4
+
+### Minor Changes
+
+- 2f3d4fe: ColletFrame's brand in the generated pages and the CLI. The `docs` page is styled with the brand's report style, design tokens, Mermaid themes and icons, shipped with the skill in `brand/` and put inline by `build-docs.mjs`; it carries the collet mark and "Made with ColletFrame". The CLI prints in the brand colours (truecolor, 256 or 16 colours, as the terminal declares) and shows the banner when it greets the user (`init`, `help`). No colour and no banner when the output is not a terminal or with `--json`; no colour with `NO_COLOR`. Only assets licensed for the product are shipped, each with its terms in `brand/LICENSE.md`.
+
+### Patch Changes
+
+- Updated dependencies [b31e365]
+- Updated dependencies [f77f3c0]
+- Updated dependencies [efa799f]
+- Updated dependencies [0983097]
+  - @colletframe/core@0.1.0-beta.4
+  - @colletframe/skills@0.1.0-beta.4
+
 ## 0.1.0-beta.3
 
 ### Minor Changes

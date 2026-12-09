@@ -1,5 +1,20 @@
 # @colletframe/core
 
+## 0.1.0-beta.4
+
+### Minor Changes
+
+- b31e365: A second agent driver: Cursor. `npx @colletframe/cli init --agent cursor` sets a workspace up for Cursor: `.cursor/rules/colletframe.mdc` (an always-applied rule with the start rules and the registry of every skill, `overrides/instructions.md` appended) and every skill in `.cursor/skills/colletframe-<id>/` with its scripts and templates, tracked in the lock file and kept LF by the `.gitattributes` block. A workspace is set up for exactly one agent: two `--agent` values are refused (`CF_ONE_AGENT`) and `doctor` reports a workspace that lists more than one. `npx @colletframe/cli agent set <id>` switches the agent, removing the old agent's files and changing nothing else; `npx @colletframe/cli agent` shows it. In a Cursor workspace `models.setup` writes the personal subagent files `.cursor/agents/colletframe-<agent>.md` with the model of each agent's tier, kept out of git (the driver adds `.cursor/agents/colletframe-*.md` to `.gitignore`), and checks that Cursor honours the model; every hand-over names the subagent to start.
+- f77f3c0: `init` and `sync` keep a managed block in the workspace's `.gitattributes` that makes git check out the framework's generated files with LF on every machine: `.colletframe/**` and the files of each agent driver (`CLAUDE.md` and `.claude/skills/colletframe*/**` for Claude Code, declared by the driver's new `generatedPatterns`). Lines outside the block belong to the project and are kept. `doctor` warns when the block is missing (`CF_GITATTRIBUTES_MISSING`) or changed (`CF_GITATTRIBUTES_CHANGED`); `sync` fixes both.
+- efa799f: A new workflow package, `reverse` (`@colletframe/workflow-reverse`), for rewriting an existing system. It builds on `feature`: task.new → reverse → gap-analysis → plan → plan-review → implement → review-fix → docs → task.done. Install it with `init --workflow reverse` or `workflow add reverse`.
+  
+  - `reverse` describes the legacy behaviour the task touches in `reverse/behaviour.feature` (`@L-<n>` scenarios with code references, reusing `collet.kb/knowledge/legacy/`), and an independent agent maps every relevant place in the legacy code to them in `reverse/coverage.md`; the stage is done when nothing is uncovered or `@open` and the human has confirmed it. Approved behaviour is kept in `collet.kb/knowledge/legacy/<module>.feature`.
+  - `gap-analysis` compares `@FR` with `@L` in `gap/gap.md`; every mismatch is decided by the human, and approved decisions go into `requirements.feature` as `@FR` that name their `@L`.
+  - `reverse.guide` keeps one guide per legacy target, `collet.kb/reverse/<target>.md` (where behaviour lives, entry points, watch for, ignore, known quirks), read by both reverse agents: first fill, one lesson at a time, revision; it writes only after the human approves and is kept apart from rules, conventions and `update-kb`.
+  - Two new delegated agents: `reverse.scan` (`balanced`) and `reverse.check` (`deep`), listed by `models.setup`.
+  - A target can have `"role": "legacy"`: `target.add` asks for it when the reverse workflow is installed, `doctor` checks it, and the instructions of every workspace say the agent only reads such a target.
+- 0983097: Two new target kinds: `tool` (a CLI, a developer tool or a library used by developers) and `brand` (a brand or design-assets repository). `doctor` accepts them, and `target.add` offers every kind with a one-line explanation.
+
 ## 0.1.0-beta.3
 
 ### Minor Changes

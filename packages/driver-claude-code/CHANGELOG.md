@@ -1,5 +1,16 @@
 # @colletframe/driver-claude-code
 
+## 0.1.0-beta.4
+
+### Patch Changes
+
+- f77f3c0: `init` and `sync` keep a managed block in the workspace's `.gitattributes` that makes git check out the framework's generated files with LF on every machine: `.colletframe/**` and the files of each agent driver (`CLAUDE.md` and `.claude/skills/colletframe*/**` for Claude Code, declared by the driver's new `generatedPatterns`). Lines outside the block belong to the project and are kept. `doctor` warns when the block is missing (`CF_GITATTRIBUTES_MISSING`) or changed (`CF_GITATTRIBUTES_CHANGED`); `sync` fixes both.
+- Updated dependencies [b31e365]
+- Updated dependencies [f77f3c0]
+- Updated dependencies [efa799f]
+- Updated dependencies [0983097]
+  - @colletframe/core@0.1.0-beta.4
+
 ## 0.1.0-beta.3
 
 ### Minor Changes
