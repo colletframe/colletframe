@@ -22,7 +22,7 @@ You write `docs.md`; `index.html` is built from it by this skill's script and te
 1. **Write `docs/docs.md`.** {{agent docs.diagrams}} The agent gets the task's artifacts — `requirements/requirements.feature`, `plan/`, `plan-review/review.md`, `review-fix/` — and the diffs of its pull requests, and writes `docs.md` in the structure below with the diagrams of the table.
 2. **Build the page:** `node <this skill's folder>/scripts/build-docs.mjs tasks/active/<id>`. It writes `docs/index.html`. If it warns that Mermaid is missing, run `npx @colletframe/cli sync`.
 3. **Show the human** the page (`docs/index.html`) and change `docs.md` as they ask, then build again.
-4. **Update the manifest:** `"stage": "docs"` and a history entry `{ "date": "<YYYY-MM-DD>", "event": "documentation written" }`. Commit `docs/` with the task, as far as the git policy allows (`git.setup` skill).
+4. **Update the manifest:** add a history entry `{ "date": "<YYYY-MM-DD>", "event": "documentation written" }`. Commit `docs/` with the task, as far as the git policy allows (`git.setup` skill).
 
 ## Diagrams
 

@@ -32,7 +32,7 @@ tasks/active/<id>/plan-review/
 3. **Write `plan-review/review.md`** from the template with the findings as returned. If there are none, write the table header and one line saying so.
 4. **Decide with the human.** Go through the findings one by one; record each decision in the table: accepted or rejected, with a word on why.
 5. **Apply the accepted findings** — never inside this skill. Either run the `plan` skill again with the accepted findings as input, or apply them in this session as a separate round of fixes following "Changing the plan" in the `plan` skill: existing steps first, new steps at the end, renumbering only when there is no other way, with renamed steps updated in `review.md`. The plan checks then run again.
-6. **Update the manifest:** `"stage": "plan-review"` and a history entry `{ "date": "<YYYY-MM-DD>", "event": "plan reviewed: <n> findings, <m> accepted" }`. Commit with the task, as far as the git policy allows (`git.setup` skill).
+6. **Update the manifest:** add a history entry `{ "date": "<YYYY-MM-DD>", "event": "plan reviewed: <n> findings, <m> accepted" }`. Commit with the task, as far as the git policy allows (`git.setup` skill).
 
 ## Template: `plan-review/review.md`
 

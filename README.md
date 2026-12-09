@@ -32,6 +32,7 @@ You work by talking to the agent; the agent works through ColletFrame skills. Th
 | `models.setup` | Records which model each tier means and the tier of each delegated agent in the per-developer `colletframe.models.json` |
 | `git.setup` | Asks, the first time it comes up, what the agent may do in git (commit, push, pull requests, merge) |
 | `task.new` | Starts a task from a ticket, a page or text in `tasks/active/<id>/` |
+| `task.navigate` | Says where a task stands and which skill comes next, for one task or all active tasks; the stage is read from the task folder, never stored |
 | `task.done` | Moves a finished task to `tasks/archive/` |
 | `task.reopen` | Moves a finished task back to `tasks/active/` |
 | `update-kb.point` | Decides whether a lesson (a review comment, a solved problem) is a convention, a rule or nothing to learn |

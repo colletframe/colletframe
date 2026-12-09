@@ -16,6 +16,7 @@ const ORDER = [
   'models.setup',
   'git.setup',
   'task.new',
+  'task.navigate',
   'task.done',
   'task.reopen',
   'update-kb.point',

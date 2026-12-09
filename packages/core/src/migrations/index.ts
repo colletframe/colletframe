@@ -155,5 +155,30 @@ export const migrations: Migration[] = [
       log('installed the feature workflow: added "workflows": ["feature"] to colletframe.json');
     },
   },
+  {
+    id: '0007-stage-derived',
+    description: 'The stage of a task is derived from its folder by the task.navigate skill, so manifests no longer store it.',
+    up({ root, log }) {
+      for (const place of ['tasks/active', 'tasks/archive']) {
+        const dir = resolveIn(root, place);
+        if (!existsSync(dir)) continue;
+        for (const entry of readdirSync(dir, { withFileTypes: true })) {
+          if (!entry.isDirectory()) continue;
+          const path = resolveIn(root, `${place}/${entry.name}/manifest.json`);
+          if (!existsSync(path)) continue;
+          let manifest: Record<string, unknown>;
+          try {
+            manifest = JSON.parse(readFileSync(path, 'utf8')) as Record<string, unknown>;
+          } catch {
+            continue;
+          }
+          if (!('stage' in manifest)) continue;
+          delete manifest.stage;
+          writeText(path, `${JSON.stringify(manifest, null, 2)}\n`);
+          log(`${place}/${entry.name}/manifest.json: removed "stage", task.navigate derives it from the task folder`);
+        }
+      }
+    },
+  },
 ];
 
