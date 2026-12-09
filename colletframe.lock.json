@@ -1,0 +1,126 @@
+{
+  "lockVersion": 1,
+  "colletframe": "0.1.0-beta.2",
+  "migrations": [
+    "0001-workspace-layout",
+    "0002-feature-workspace-layout",
+    "0003-rules-folders",
+    "0004-conventions-common",
+    "0005-models-file-ignored",
+    "0006-workflows-in-config"
+  ],
+  "files": {
+    ".claude/skills/colletframe-conventions-setup/SKILL.md": {
+      "owner": "framework",
+      "sha256": "b5af57f9af7dec0ac3f2b010240979053bce8515eaeb66864c3bcb9debd89267"
+    },
+    ".claude/skills/colletframe-docs/scripts/build-docs.mjs": {
+      "owner": "framework",
+      "sha256": "1e0168ea5660b705ba0d75918e6f556eef5b729750b1cc29cf90094a719780ee"
+    },
+    ".claude/skills/colletframe-docs/SKILL.md": {
+      "owner": "framework",
+      "sha256": "741053b7cba9618859d8c738970bc6d613201facf62643dec924eb51d4729b51"
+    },
+    ".claude/skills/colletframe-docs/template.html": {
+      "owner": "framework",
+      "sha256": "568b760fdceefe0224c3685911dc37770fb4cc723819bff0e100400260cc987f"
+    },
+    ".claude/skills/colletframe-git-setup/SKILL.md": {
+      "owner": "framework",
+      "sha256": "13fb1c33d32d9418258f0fab16e5e2632589927002de3ff8155021fb1cd7d96a"
+    },
+    ".claude/skills/colletframe-implement/SKILL.md": {
+      "owner": "framework",
+      "sha256": "bed63b778f8905dd1c6df370ef3e6619fcba84e7188a185152af73097751f16d"
+    },
+    ".claude/skills/colletframe-knowledge-setup/SKILL.md": {
+      "owner": "framework",
+      "sha256": "bbebfe807a1c0e6bbb4a29001b7e9676ebd18c68942292de8acc72b267a43a20"
+    },
+    ".claude/skills/colletframe-models-setup/SKILL.md": {
+      "owner": "framework",
+      "sha256": "7cb67279a7c4a5e40c045c7fe5259923faf59b793fa6b7a6ea99585b9a9ed79d"
+    },
+    ".claude/skills/colletframe-onboarding/SKILL.md": {
+      "owner": "framework",
+      "sha256": "a0c4d12075f929fb62fad5e62dfb60aca467ffa3b2b71d5d66e7926ad9a89aac"
+    },
+    ".claude/skills/colletframe-plan-review/SKILL.md": {
+      "owner": "framework",
+      "sha256": "4d657119ee272179d7266bd751ca902c08bd416fb7e6815ad6d13c59c2889f7f"
+    },
+    ".claude/skills/colletframe-plan/SKILL.md": {
+      "owner": "framework",
+      "sha256": "a2fe9cf967d5af96f156f09b689125b627a629e9d20d37910e3cee4243535919"
+    },
+    ".claude/skills/colletframe-review-fix/SKILL.md": {
+      "owner": "framework",
+      "sha256": "286d5e2869de41becb990fec9d3564ce4b3e80dd4a4c530823bf4ae9feba8aea"
+    },
+    ".claude/skills/colletframe-target-add/SKILL.md": {
+      "owner": "framework",
+      "sha256": "88e78b589d27f2c27d0e1b1d561c3ab905479c185517f0729070e8e75a59ed00"
+    },
+    ".claude/skills/colletframe-task-done/scripts/move-task.mjs": {
+      "owner": "framework",
+      "sha256": "e1f8e9f2e9d44a314a2f17fa9a43a49489ab4ed9dfd7b89433e947c02f0f538e"
+    },
+    ".claude/skills/colletframe-task-done/SKILL.md": {
+      "owner": "framework",
+      "sha256": "d9b0ede357a435acf51745b73a98115301f00161b846b2e5e8373005c6eda337"
+    },
+    ".claude/skills/colletframe-task-new/SKILL.md": {
+      "owner": "framework",
+      "sha256": "b1a06da94b620043ed138f8711dbe835f90d7c43ca38852f29bb7ac121eba112"
+    },
+    ".claude/skills/colletframe-task-reopen/scripts/move-task.mjs": {
+      "owner": "framework",
+      "sha256": "e1f8e9f2e9d44a314a2f17fa9a43a49489ab4ed9dfd7b89433e947c02f0f538e"
+    },
+    ".claude/skills/colletframe-task-reopen/SKILL.md": {
+      "owner": "framework",
+      "sha256": "49eca59cabfd51dac0dc8f06733750952a7df28711abd6930e75b28dd29e3258"
+    },
+    ".claude/skills/colletframe-tasks-setup/SKILL.md": {
+      "owner": "framework",
+      "sha256": "7a736a7507ea5d0ff540b3941d376794ce2b7710eb4592abfb9eaf27c812eb65"
+    },
+    ".claude/skills/colletframe-update-kb-convention/SKILL.md": {
+      "owner": "framework",
+      "sha256": "3c634f685d15f42bc7c2afe2dd582c3132d9ee731d2dabeb411af74b88477e8f"
+    },
+    ".claude/skills/colletframe-update-kb-point/SKILL.md": {
+      "owner": "framework",
+      "sha256": "13edae5b1612696414c6bc52253e6be599e29c7dab7d69b1cfded00805f1561c"
+    },
+    ".claude/skills/colletframe-update-kb-rule/SKILL.md": {
+      "owner": "framework",
+      "sha256": "988a3baffc4cbdb7793f5ab8e3d0d2395e8571b88b0bd4592a70bce0fc906827"
+    },
+    ".claude/skills/colletframe/SKILL.md": {
+      "owner": "framework",
+      "sha256": "70f60f5e050cbb0bfc7d01e5ed56356889c6e9d4e3a8acabe89f4da83ebe6601"
+    },
+    ".colletframe/vendor/mermaid.LICENSE": {
+      "owner": "framework",
+      "sha256": "ec9fb67dcb25eccc416ed56e1aab819222c805a2a4bfe4cb19e7556bf2ffde80"
+    },
+    ".colletframe/vendor/mermaid.min.js": {
+      "owner": "framework",
+      "sha256": "9b5293fd4b93ee841010d1089147c585d2a29a7f9605070d2a0d8d3c32f90820"
+    },
+    ".colletframe/vendor/mermaid.THIRD_PARTY_NOTICES": {
+      "owner": "framework",
+      "sha256": "f02144da250c3edd48ec98363e65b5504d9d3470f6d18e830b20800b33f9b6d6"
+    },
+    ".colletframe/workflows/feature.json": {
+      "owner": "framework",
+      "sha256": "f71557af4e7d9076b72cda1ae00764b4b72cd061571e06c3ef264ad83503d28b"
+    },
+    "CLAUDE.md": {
+      "owner": "framework",
+      "sha256": "92e80b9f6c5fc36baee2367abbc7379105fb2cee7217ba82216e356bf4922075"
+    }
+  }
+}

@@ -10,9 +10,11 @@ export const GIT_POLICY_FILE = 'colletframe.git.json';
 export const KNOWLEDGE_FILE = 'colletframe.knowledge.json';
 /** How the team names its tasks. Shared and committed. */
 export const TASKS_FILE = 'colletframe.tasks.json';
+/** Which model each tier means and which tier each delegated agent uses. Per developer, never committed. */
+export const MODELS_FILE = 'colletframe.models.json';
 
 /** Per-developer files that `init` adds to `.gitignore`. */
-export const LOCAL_FILES = [TARGETS_FILE, GIT_POLICY_FILE] as const;
+export const LOCAL_FILES = [TARGETS_FILE, GIT_POLICY_FILE, MODELS_FILE] as const;
 
 /** Project-owned folders created by `init`. Updates never touch their contents. */
 export const PROJECT_DIRS = [
