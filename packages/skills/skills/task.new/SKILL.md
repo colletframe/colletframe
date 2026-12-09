@@ -1,7 +1,7 @@
 ---
 id: task.new
 title: Start a task
-description: Use when the user wants to start work on a user story or task — from a Jira key, a Confluence or wiki page, or requirements given in the conversation. Creates the task folder in tasks/active/.
+description: Use when the user wants to start work on a user story or task — from a Jira key, a Confluence or wiki page, or requirements given in the conversation. Creates the task folder in tasks/active/ with the source and the requirements in Gherkin.
 tier: balanced
 ---
 
@@ -27,20 +27,27 @@ One task is one user story. Each task is worked on in its own folder, `tasks/act
    - Only the file system sets limits: if `tasks/active/<id>/` or `tasks/archive/<id>/` already exists, never overwrite it — say so and ask for another name; if the name cannot be a folder name on this system, say why and ask for another.
 
    The id never changes after the task is created: its folder and branches are named after it. If the scope changes later, the manifest's `title` changes, not the id.
-4. **Create the folder** from the templates below:
+4. **Create the folder:**
 
    ```
    tasks/active/<id>/
    ├── manifest.json
    └── requirements/
-       ├── source.md
-       └── requirements.md
+       ├── source.md              the requirements exactly as received, with the source link
+       └── requirements.feature   all requirements of the task in Gherkin
    ```
 
-   - `source.md` — the requirements exactly as received, with the link or reference to the source.
-   - `requirements.md` — the requirements analysed and laid out in the template's structure. Do not invent requirements: anything unclear goes to "Open questions".
-5. **Targets.** From the requirements and the product map (`collet.kb/knowledge/`), list the targets the task probably affects in the manifest, by git remote. This is a first guess; planning refines it.
-6. **Confirm.** Show the human the structured requirements and the open questions, and ask them to confirm the task is understood correctly. Record the answers in `requirements.md`.
+   - `requirements/source.md` — a copy of the requirements as received, with the link or reference to the source. It is a copy on purpose: the task stays readable if the source changes or disappears. For a bug it also holds the steps to reproduce.
+   - `manifest.json` — from the template below.
+5. **Write `requirements.feature`** from the template and the style guide below: the user story, the goal and what is out of scope in the `Feature` description; one `Rule` per capability or business rule; every scenario tagged `@FR-1`, `@FR-2`… Everything the source leaves unclear becomes an `@open` scenario with its question in the scenario description — never a guess. For a bug, the expected behaviour that fails today is a scenario tagged `@bug`.
+6. **Check the file against the template:** exactly one `Feature` with the user story; every scenario has `When`, `Then` and a unique `@FR-<n>`; the Gherkin is valid.
+7. **Check the file against the source**, in both directions:
+   - *coverage* — go through `source.md` statement by statement; each one is covered by a scenario (`@FR-<n>`), an `@open` scenario or the out-of-scope line. A statement covered by nothing is a gap.
+   - *match* — every scenario has its basis in the source and says what the source says. A scenario with no basis, or one that contradicts or narrows the source, is a mismatch.
+
+   Fix gaps and mismatches in the file and run the check again. Something you believe is needed but the source does not say is never added silently: it becomes an `@open` scenario with the question. The check passes when every statement is covered and nothing mismatches.
+8. **Targets.** From the requirements and the product map (`collet.kb/knowledge/`), list the targets the task probably affects in the manifest, by git remote. This is a first guess; planning refines it.
+9. **Confirm.** Show the human the requirements, the result of the source check — each source statement with the tags that cover it — and the open questions. Record the answers in the scenarios and remove their `@open` tag; after any change to the file, run the source check again. The task is ready for the next stage when the check passes, the human confirms that everything from the source is in the file, and no `@open` scenario is left. Readiness is not recorded anywhere: the next stage's skill simply runs.
 
 The task's requirements belong to the task, not to the knowledge base. If something general about the product comes up, propose it separately for `collet.kb/knowledge/` or the source of truth.
 
@@ -64,33 +71,64 @@ The task's requirements belong to the task, not to the knowledge base. If someth
 }
 ```
 
-## Template: `requirements/requirements.md`
+## Template: `requirements/requirements.feature`
 
-```markdown
----
-id: <task id>.requirements
-type: requirements
-status: draft
----
+```gherkin
+Feature: <what the task delivers, in a few words>
+  As a <role>
+  I want <capability>
+  So that <benefit>
 
-# <Title>
+  Goal: <why this is needed, in one or two sentences>
 
-## Goal
-<why this is needed, in one or two sentences>
+  Out of scope: <what is explicitly not included>
 
-## User story
-As a <role>, I want <capability>, so that <benefit>.
+  Background:
+    Given <a state every scenario below starts from — optional>
 
-## Acceptance criteria
-- [ ] <observable, testable criterion>
+  Rule: <one capability or business rule>
 
-## Scope
-In: <what is included>
-Out: <what is explicitly not included>
+    @FR-1
+    Scenario: <one behaviour>
+      Given <the starting state>
+      When <what a user, an operator or a calling system does>
+      Then <what they observe, measurable>
 
-## Affected targets
-- <target remote>: <what probably changes>
+    @FR-2
+    Scenario Outline: <one behaviour over several inputs>
+      When <action with <input>>
+      Then <result with <output>>
 
-## Open questions
-- <question> — <answer, once given>
+      Examples:
+        | input | output |
+        | ...   | ...    |
+
+  Rule: <a non-functional rule: speed, limits, security, compatibility>
+
+    @FR-3
+    Scenario: <the requirement as behaviour>
+      Given <load or state>
+      When <action>
+      Then <a measurable result, e.g. "the page is shown within 1 second">
+
+    @FR-4 @open
+    Scenario: <behaviour that depends on an unanswered question>
+      Open question: <the question>
+      Given <...>
+      When <...>
+      Then <...>
 ```
+
+The file has no tag on the `Feature`: it lives in the task folder, so it already belongs to the task, and `@FR` numbers start at 1 in every task. A requirement is referred to as `@FR-3` of the task.
+
+## Gherkin style guide
+
+- **Behaviour seen from outside.** A scenario says what a user, an operator or a calling system does and observes — not how the code does it. No classes, tables or endpoints unless they are what the caller sees.
+- **One behaviour per scenario.** One `When`, and the `Then` that follows from it. Two behaviours are two scenarios.
+- **Everything is a scenario,** including what is usually called non-functional: speed, limits, security, compatibility. Give it a measurable `Then`: a time, a count, a size, an error text.
+- **`Rule`** groups the scenarios of one capability or business rule. Twenty capabilities are twenty `Rule` blocks in one file.
+- **`Scenario Outline`** with `Examples` when the same behaviour holds for several inputs; do not copy a scenario to change one value.
+- **`Background`** only for a state every scenario of the file starts from.
+- **Tags:** every scenario has `@FR-<n>`. Numbers are never reused or renumbered: a new scenario gets the next number, a removed one leaves a gap. `@open` marks a scenario that waits for an answer; `@bug` the expected behaviour that fails today.
+- **Concrete values** (`3 invoices`, `March 2026`) instead of vague ones (`some invoices`, `a period`).
+- Keywords and text are in English, like every file in the workspace.
