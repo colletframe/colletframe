@@ -31,6 +31,14 @@ describe('targets file', () => {
     expect(codes(checkTargets(root))).toEqual(['CF_TARGET_MISSING', 'CF_CONVENTIONS_MISSING', 'CF_TARGETS_INVALID']);
   });
 
+  it('accepts every target kind, including tool and brand', () => {
+    const root = tempDir();
+    const dir = tempDir('colletframe-kind-').replace(/\\/g, '/');
+    const kinds = ['frontend', 'backend', 'mobile', 'infra', 'docs', 'tool', 'brand', 'other'];
+    write(join(root, 'colletframe.targets.json'), JSON.stringify({ targetsVersion: 1, targets: kinds.map((kind) => ({ id: kind, kind, path: dir })) }));
+    expect(checkTargets(root)).toEqual([]);
+  });
+
   it('reports broken JSON and an empty list', () => {
     const root = tempDir();
     write(join(root, 'colletframe.targets.json'), '{ nope');
