@@ -41,7 +41,7 @@ One task is one user story. Each task is worked on in its own folder, `tasks/act
    - `manifest.json` — from the template below.
 5. **Write `requirements.feature`** from the template and the style guide below: the user story, the goal and what is out of scope in the `Feature` description; one `Rule` per capability or business rule; every scenario tagged `@FR-1`, `@FR-2`… Everything the source leaves unclear becomes an `@open` scenario with its question in the scenario description — never a guess. For a bug, the expected behaviour that fails today is a scenario tagged `@bug`.
 6. **Check the file against the template:** exactly one `Feature` with the user story; every scenario has `When`, `Then` and a unique `@FR-<n>`; the Gherkin is valid.
-7. **Check the file against the source**, in both directions:
+7. **Check the file against the source**, in both directions. {{agent task-new.source-check}} The agent gets `source.md` and `requirements.feature` and returns each source statement with the tags that cover it, the gaps and the mismatches:
    - *coverage* — go through `source.md` statement by statement; each one is covered by a scenario (`@FR-<n>`), an `@open` scenario or the out-of-scope line. A statement covered by nothing is a gap.
    - *match* — every scenario has its basis in the source and says what the source says. A scenario with no basis, or one that contradicts or narrows the source, is a mismatch.
 
