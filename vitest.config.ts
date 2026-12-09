@@ -10,6 +10,7 @@ export default defineConfig({
       '@colletframe/skills': src('skills'),
       '@colletframe/driver-claude-code': src('driver-claude-code'),
       '@colletframe/driver-cursor': src('driver-cursor'),
+      '@colletframe/driver-copilot': src('driver-copilot'),
       '@colletframe/workflow-feature': src('workflow-feature'),
       '@colletframe/workflow-reverse': src('workflow-reverse'),
     },

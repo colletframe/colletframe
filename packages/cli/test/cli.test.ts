@@ -134,6 +134,36 @@ describe('main', () => {
     expect(await main(['doctor', '--json'], t.io)).toBe(0);
   });
 
+  it('sets a workspace up for GitHub Copilot with --agent copilot, touching only its own files in .github', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'colletframe-main-'));
+    mkdirSync(join(dir, '.github/workflows'), { recursive: true });
+    writeFileSync(join(dir, '.github/workflows/ci.yml'), 'name: CI\n');
+    const t = io(dir);
+    expect(await main(['init', '--agent', 'copilot', '--json'], t.io)).toBe(0);
+    const report = JSON.parse(t.out.pop()!);
+    expect(report).toMatchObject({
+      agents: ['copilot'],
+      written: expect.arrayContaining(['.github/copilot-instructions.md', '.github/skills/colletframe-onboarding/SKILL.md', '.github/skills/colletframe-docs/scripts/build-docs.mjs']),
+    });
+    for (const path of report.written as string[]) {
+      if (path.startsWith('.github/')) expect(path === '.github/copilot-instructions.md' || path.startsWith('.github/skills/colletframe'), path).toBe(true);
+      expect(path === 'CLAUDE.md' || path.startsWith('.claude/') || path.startsWith('.cursor/'), path).toBe(false);
+    }
+    expect(readFileSync(join(dir, '.github/copilot-instructions.md'), 'utf8')).toContain('run `colletframe-onboarding`');
+    expect(readFileSync(join(dir, '.gitignore'), 'utf8')).toContain('.github/agents/colletframe-*.agent.md');
+    expect(readFileSync(join(dir, '.gitattributes'), 'utf8')).toContain('.github/skills/colletframe*/** text eol=lf');
+    expect(await main(['doctor', '--json'], t.io)).toBe(0);
+    t.out.pop();
+
+    expect(await main(['agent', 'set', 'claude-code', '--json'], t.io)).toBe(0);
+    expect(JSON.parse(t.out.pop()!)).toMatchObject({ from: ['copilot'], to: 'claude-code', deleted: expect.arrayContaining(['.github/copilot-instructions.md']) });
+    expect(existsSync(join(dir, '.github/skills/colletframe-onboarding/SKILL.md'))).toBe(false);
+    expect(readFileSync(join(dir, '.github/workflows/ci.yml'), 'utf8')).toBe('name: CI\n');
+    expect(await main(['agent', 'set', 'copilot', '--json'], t.io)).toBe(0);
+    expect(existsSync(join(dir, '.github/copilot-instructions.md'))).toBe(true);
+    expect(readFileSync(join(dir, '.github/workflows/ci.yml'), 'utf8')).toBe('name: CI\n');
+  });
+
   it('refuses two agents in one workspace', async () => {
     for (const argv of [['init', '--agent', 'claude-code', '--agent', 'cursor', '--json'], ['init', '--agent', 'claude-code,cursor', '--json']]) {
       const dir = mkdtempSync(join(tmpdir(), 'colletframe-main-'));
@@ -167,7 +197,7 @@ describe('main', () => {
     expect(await main(['agent', '--json'], t.io)).toBe(0);
     expect(JSON.parse(t.out.pop()!)).toMatchObject({ agents: ['cursor'] });
     expect(await main(['doctor', '--json'], t.io)).toBe(0);
-    expect(await main(['agent', 'set', 'copilot', '--json'], t.io)).toBe(1);
+    expect(await main(['agent', 'set', 'windsurf', '--json'], t.io)).toBe(1);
     expect(JSON.parse(t.out.pop()!)).toMatchObject({ error: { code: 'CF_UNKNOWN_AGENT' } });
   });
 
