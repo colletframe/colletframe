@@ -16,7 +16,7 @@ It is started:
 ## Steps
 
 1. **Take the information** as it is: the comment or the problem, and what was done about it.
-2. **Decide what it is**, by the table below. The main test: try to make it impersonal — remove every specific case, file, task and name. If it still says something, it is a convention; if nothing is left, it is a rule.
+2. **Decide what it is**, by the table below. {{agent update-kb.classify}} The agent gets the information and this table and returns the decision with one sentence of reason. The main test: try to make it impersonal — remove every specific case, file, task and name. If it still says something, it is a convention; if nothing is left, it is a rule.
 
    | | Convention | Rule |
    |---|---|---|

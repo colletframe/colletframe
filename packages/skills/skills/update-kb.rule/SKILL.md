@@ -14,7 +14,7 @@ A rule is tied to this application or to this project's way of working: without 
 ## Steps
 
 1. **Choose the folder**: `process/` or `application/`, by the description above.
-2. **Formulate** the rule briefly in the format below: a title, the rule itself in one to three imperative sentences, and why. No names of people, no task ids — only the substance.
+2. **Formulate** the rule briefly in the format below. Steps 2–3 are bounded work: {{agent update-kb.write}} The agent gets the information and the rules in both folders and returns the proposed rule or the rule that already says it. The format: a title, the rule itself in one to three imperative sentences, and why. No names of people, no task ids — only the substance.
 3. **Check whether it is needed**: read the rules in both folders. If the same rule is already there, add nothing and say which file has it; if an existing rule only needs a sharper sentence, propose that change instead of a new file.
 4. **Propose** the rule to the human: the folder, the file name and the text.
 5. **Write it only after the human approves**, straight to `collet.kb/rules/<folder>/<short-name>.md`. If the human changes the text, write their version.

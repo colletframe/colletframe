@@ -7,7 +7,8 @@ import { readText, removeFile, resolveIn, sha256, writeText } from './fs-utils.j
 import { ensureGitignore, missingIgnores } from './gitignore.js';
 import { emptyLock, readLock, writeLock, type Lock } from './lock.js';
 import type { GeneratedFile, ModelTier, Problem, Release, Skill } from './model.js';
-import { checkGitPolicy, checkKnowledge, checkRules, checkTargets, checkTasks } from './project-files.js';
+import { expandAgents } from './agents.js';
+import { checkGitPolicy, checkKnowledge, checkModels, checkRules, checkTargets, checkTasks } from './project-files.js';
 
 /**
  * State of one framework-owned file:
@@ -56,7 +57,8 @@ export function applyOverrides(root: string, skills: Skill[]): Skill[] {
 
 /** Renders every framework-owned file the workspace should contain for this release. */
 export function renderWorkspaceFiles(root: string, config: WorkspaceConfig, release: Release): GeneratedFile[] {
-  const skills = applyOverrides(root, release.skills);
+  // Hand-overs to delegated agents are written as {{agent <id>}} and carry the same instruction everywhere.
+  const skills = applyOverrides(root, release.skills).map((skill) => ({ ...skill, body: expandAgents(skill.body, `skill ${skill.id}`) }));
   const projectInstructions = readText(resolveIn(root, INSTRUCTIONS_OVERRIDE));
   const context = projectInstructions === undefined ? {} : { projectInstructions };
   const files = new Map<string, string>();
@@ -296,6 +298,6 @@ export function doctorWorkspace(root: string, release: Release): DoctorReport {
       hint: 'Add them to .gitignore: they belong to one developer and must not be committed.',
     });
   }
-  problems.push(...checkTargets(root), ...checkGitPolicy(root), ...checkKnowledge(root), ...checkTasks(root), ...checkRules(root));
+  problems.push(...checkTargets(root), ...checkGitPolicy(root), ...checkKnowledge(root), ...checkTasks(root), ...checkRules(root), ...checkModels(root));
   return { ok: !problems.some((p) => p.severity === 'error'), problems, status };
 }

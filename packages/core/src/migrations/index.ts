@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readdirSync, renameSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync } from 'node:fs';
 import { resolveIn, writeText } from '../fs-utils.js';
 import { ensureGitignore } from '../gitignore.js';
 import type { Migration } from '../model.js';
@@ -87,6 +87,18 @@ export const migrations: Migration[] = [
         }
       }
       rmSync(resolveIn(root, 'collet.kb/rules/.gitkeep'), { force: true });
+    },
+  },
+  {
+    id: '0005-models-file-ignored',
+    description: 'Keep colletframe.models.json, the per-developer choice of models for delegated agents, out of git.',
+    up({ root, log }) {
+      const path = resolveIn(root, '.gitignore');
+      const current = existsSync(path) ? readFileSync(path, 'utf8') : '';
+      if (current.split(/\r?\n/).some((line) => ['colletframe.models.json', '/colletframe.models.json'].includes(line.trim()))) return;
+      const prefix = current === '' || current.endsWith('\n') ? current : `${current}\n`;
+      writeText(path, `${prefix}# Per-developer ColletFrame files (never committed)\ncolletframe.models.json\n`);
+      log('added colletframe.models.json to .gitignore');
     },
   },
 ];
