@@ -5,6 +5,8 @@ import type { GeneratedFile, Release, Skill, Workflow } from './model.js';
 
 /** Where `sync` puts the chain of each installed workflow, for the skills that follow it. */
 export const WORKFLOWS_DIR = '.colletframe/workflows';
+/** Where `sync` puts the third-party files of the installed workflows: one copy per workspace. */
+export const VENDOR_DIR = '.colletframe/vendor';
 
 function find(release: Release, name: string, wanted: string): Workflow {
   const workflow = release.workflows.find((w) => w.name === name);
@@ -58,9 +60,14 @@ export function checkWorkflow(release: Release, workflow: Workflow): string[] {
   return problems;
 }
 
-/** One file per installed workflow with its chain, so skills can read the stages of a task's workflow. */
+/**
+ * One file per installed workflow with its chain, so skills can read the stages of a task's workflow,
+ * and the third-party files the workflows ship.
+ */
 export function workflowFiles(release: Release, config: WorkspaceConfig): GeneratedFile[] {
-  return resolveWorkflows(release, config.workflows ?? []).map((workflow) => ({
+  const workflows = resolveWorkflows(release, config.workflows ?? []);
+  const vendor = workflows.flatMap((workflow) => (workflow.vendor ?? []).map((file) => ({ path: `${VENDOR_DIR}/${file.path}`, content: file.content })));
+  return [...workflows.map((workflow) => ({
     path: `${WORKFLOWS_DIR}/${workflow.name}.json`,
     content: `${JSON.stringify(
       {
@@ -72,5 +79,5 @@ export function workflowFiles(release: Release, config: WorkspaceConfig): Genera
       null,
       2,
     )}\n`,
-  }));
+  })), ...vendor];
 }

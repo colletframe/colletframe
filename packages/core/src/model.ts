@@ -82,6 +82,11 @@ export interface Workflow {
   extends?: string;
   stages: WorkflowStage[];
   skills: Skill[];
+  /**
+   * Third-party files the stage skills need, e.g. a library a generated page loads. One copy per workspace,
+   * in `.colletframe/vendor/<path>`, tracked in the lock file like every framework file.
+   */
+  vendor?: SkillFile[];
 }
 
 /** Everything one ColletFrame version ships. The CLI builds it from its bundled packages. */
