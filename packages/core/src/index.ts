@@ -11,5 +11,6 @@ export * from './gitignore.js';
 export * from './instructions.js';
 export * from './project-files.js';
 export * from './agents.js';
+export * from './workflows.js';
 export * from './update-check.js';
 export { migrations } from './migrations/index.js';

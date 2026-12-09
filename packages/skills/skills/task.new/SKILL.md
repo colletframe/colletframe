@@ -38,7 +38,7 @@ One task is one user story. Each task is worked on in its own folder, `tasks/act
    ```
 
    - `requirements/source.md` — a copy of the requirements as received, with the link or reference to the source. It is a copy on purpose: the task stays readable if the source changes or disappears. For a bug it also holds the steps to reproduce.
-   - `manifest.json` — from the template below.
+   - `manifest.json` — from the template below. `workflow` is the way of working the task follows, one of the `workflows` in `colletframe.json`: with one installed, use it; with several, ask the human which one. The stages of each workflow are in `.colletframe/workflows/<workflow>.json`.
 5. **Write `requirements.feature`** from the template and the style guide below: the user story, the goal and what is out of scope in the `Feature` description; one `Rule` per capability or business rule; every scenario tagged `@FR-1`, `@FR-2`… Everything the source leaves unclear becomes an `@open` scenario with its question in the scenario description — never a guess. For a bug, the expected behaviour that fails today is a scenario tagged `@bug`.
 6. **Check the file against the template:** exactly one `Feature` with the user story; every scenario has `When`, `Then` and a unique `@FR-<n>`; the Gherkin is valid.
 7. **Check the file against the source**, in both directions. {{agent task-new.source-check}} The agent gets `source.md` and `requirements.feature` and returns each source statement with the tags that cover it, the gaps and the mismatches:
@@ -60,6 +60,7 @@ The task's requirements belong to the task, not to the knowledge base. If someth
   "title": "<one line>",
   "source": { "adapter": "<atlassian-mcp|local-wiki|manual>", "ref": "<key, page or 'conversation'>", "url": "<link, if any>" },
   "status": "active",
+  "workflow": "<installed workflow, e.g. feature>",
   "stage": "requirements",
   "created": "<YYYY-MM-DD>",
   "targets": [

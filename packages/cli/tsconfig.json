@@ -5,5 +5,5 @@
     "outDir": "dist"
   },
   "include": ["src"],
-  "references": [{ "path": "../core" }, { "path": "../skills" }, { "path": "../driver-claude-code" }]
+  "references": [{ "path": "../core" }, { "path": "../skills" }, { "path": "../driver-claude-code" }, { "path": "../workflow-feature" }]
 }

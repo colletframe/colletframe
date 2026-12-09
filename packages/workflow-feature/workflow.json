@@ -1,0 +1,7 @@
+{
+  "workflow": "feature",
+  "stages": [
+    { "skill": "task.new", "done": "requirements/requirements.feature exists and has no @open scenario" },
+    { "skill": "task.done", "done": "the task is in tasks/archive/" }
+  ]
+}

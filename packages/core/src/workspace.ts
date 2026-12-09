@@ -1,3 +1,4 @@
+import { installedSkills, resolveWorkflows, workflowFiles } from './workflows.js';
 import { existsSync, mkdirSync } from 'node:fs';
 import { CONFIG_FILE, INSTRUCTIONS_OVERRIDE, LOCK_FILE, OVERRIDES_SKILLS_DIR, PROJECT_DIRS, type Channel } from './constants.js';
 import { defaultConfig, readConfig, writeConfig, type WorkspaceConfig } from './config.js';
@@ -58,7 +59,10 @@ export function applyOverrides(root: string, skills: Skill[]): Skill[] {
 /** Renders every framework-owned file the workspace should contain for this release. */
 export function renderWorkspaceFiles(root: string, config: WorkspaceConfig, release: Release): GeneratedFile[] {
   // Hand-overs to delegated agents are written as {{agent <id>}} and carry the same instruction everywhere.
-  const skills = applyOverrides(root, release.skills).map((skill) => ({ ...skill, body: expandAgents(skill.body, `skill ${skill.id}`) }));
+  const skills = applyOverrides(root, installedSkills(release, config)).map((skill) => ({
+    ...skill,
+    body: expandAgents(skill.body, `skill ${skill.id}`),
+  }));
   const projectInstructions = readText(resolveIn(root, INSTRUCTIONS_OVERRIDE));
   const context = projectInstructions === undefined ? {} : { projectInstructions };
   const files = new Map<string, string>();
@@ -71,6 +75,7 @@ export function renderWorkspaceFiles(root: string, config: WorkspaceConfig, rele
     }
     for (const file of driver.render(skills, context)) files.set(file.path, file.content);
   }
+  for (const file of workflowFiles(release, config)) files.set(file.path, file.content);
   return [...files].map(([path, content]) => ({ path, content })).sort((a, b) => a.path.localeCompare(b.path));
 }
 
@@ -167,7 +172,7 @@ export function syncWorkspace(
 export function initWorkspace(
   root: string,
   release: Release,
-  options: { agents: string[]; channel: Channel },
+  options: { agents: string[]; channel: Channel; workflows?: string[] },
 ): SyncReport {
   if (existsSync(resolveIn(root, LOCK_FILE)) || existsSync(resolveIn(root, CONFIG_FILE))) {
     throw new ColletError('CF_ALREADY_INITIALIZED', `${root} is already a ColletFrame workspace`, {
@@ -182,13 +187,16 @@ export function initWorkspace(
     });
   }
 
+  const config = defaultConfig(options.agents, options.channel, options.workflows ?? []);
+  resolveWorkflows(release, config.workflows ?? []);
+
   mkdirSync(root, { recursive: true });
   for (const dir of PROJECT_DIRS) {
     const keep = resolveIn(root, `${dir}/.gitkeep`);
     if (!existsSync(keep)) writeText(keep, '');
   }
   ensureGitignore(root);
-  writeConfig(root, defaultConfig(options.agents, options.channel));
+  writeConfig(root, config);
 
   // A fresh workspace is already in the current format: nothing to migrate.
   const lock = emptyLock(release.version);

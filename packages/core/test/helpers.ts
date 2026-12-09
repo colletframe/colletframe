@@ -22,7 +22,7 @@ export const testDriver: AgentDriver = {
 };
 
 export function release(version: string, skills: Skill[], migrations: Migration[] = []): Release {
-  return { version, skills, migrations, drivers: [testDriver] };
+  return { version, skills, workflows: [], migrations, drivers: [testDriver] };
 }
 
 export function git(cwd: string, ...args: string[]): string {

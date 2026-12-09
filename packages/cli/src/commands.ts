@@ -15,6 +15,8 @@ import {
   parseVersion,
   readConfig,
   readLock,
+  resolveWorkflows,
+  writeConfig,
   readText,
   resolveIn,
   syncWorkspace,
@@ -44,6 +46,9 @@ export interface CommandResult {
 
 const RELEASES_URL = 'https://github.com/colletframe/colletframe/releases';
 
+/** The workflow `init` installs when none is given. */
+export const DEFAULT_WORKFLOW = 'feature';
+
 function requireRoot(io: Io): string {
   const root = findWorkspaceRoot(io.cwd);
   if (!root) {
@@ -70,10 +75,11 @@ export function initCommand(args: ParsedArgs, io: Io, release: Release): Command
   if (!(CHANNELS as readonly string[]).includes(channel)) {
     throw new ColletError('CF_USAGE', `Unknown channel "${channel}"`, { hint: `Use one of: ${CHANNELS.join(', ')}.` });
   }
-  const report = initWorkspace(root, release, { agents, channel });
+  const workflows = (args.flags.workflow as string[] | undefined) ?? [DEFAULT_WORKFLOW];
+  const report = initWorkspace(root, release, { agents, channel, workflows });
   return {
     exitCode: 0,
-    data: { root, agents, channel, ...report },
+    data: { root, agents, workflows, channel, ...report },
     text: [
       `Created a ColletFrame workspace in ${root}.`,
       ...syncLines(report),
@@ -207,12 +213,49 @@ export async function updateCommand(args: ParsedArgs, io: Io, release: Release):
   };
 }
 
+/**
+ * `workflow list`, `workflow add <name>`, `workflow remove <name>`: changes the workflow packages
+ * recorded in colletframe.json and syncs. Like init, it never asks: the agent asks the human first.
+ */
+export function workflowCommand(args: ParsedArgs, io: Io, release: Release): CommandResult {
+  const root = requireRoot(io);
+  const config = readConfig(root);
+  const installed = config.workflows ?? [];
+  const [action = 'list', ...names] = args.positionals;
+  const available = release.workflows.map((w) => ({ name: w.name, package: w.package, installed: installed.includes(w.name) }));
+  if (action === 'list') {
+    return {
+      exitCode: 0,
+      data: { installed, available },
+      text: available.length === 0 ? ['No workflow packages in this version.'] : available.map((w) => `${w.installed ? '*' : ' '} ${w.name.padEnd(12)} ${w.package}`),
+    };
+  }
+  if ((action !== 'add' && action !== 'remove') || names.length === 0) {
+    throw new ColletError('CF_USAGE', 'Usage: workflow list | workflow add <name> | workflow remove <name>', { hint: 'Run `npx @colletframe/cli help`.' });
+  }
+  const next = action === 'add' ? [...installed, ...names.filter((n) => !installed.includes(n))] : installed.filter((n) => !names.includes(n));
+  const missing = action === 'remove' ? names.filter((n) => !installed.includes(n)) : [];
+  if (missing.length > 0) {
+    throw new ColletError('CF_UNKNOWN_WORKFLOW', `Not installed: ${missing.join(', ')}`, { hint: `Installed workflows: ${installed.join(', ') || 'none'}.` });
+  }
+  resolveWorkflows(release, next);
+  writeConfig(root, { ...config, workflows: next });
+  const report = syncWorkspace(root, release, { log: (m) => io.err(m) });
+  return {
+    exitCode: 0,
+    data: { workflows: next, ...report },
+    text: [`Workflows: ${next.join(', ') || 'none'}.`, ...syncLines(report), '', 'Commit the change on a branch and open a pull request.'],
+  };
+}
+
 export const HELP = `ColletFrame — an engineering process for AI-assisted development.
 
 Usage: npx @colletframe/cli <command> [options]
 
 Commands:
-  init      Create a workspace here (--dir <path>, --agent <id>, --channel latest|beta)
+  init      Create a workspace here (--dir <path>, --agent <id>, --workflow <name>, --channel latest|beta);
+            --workflow is repeatable, default feature
+  workflow  list | add <name> | remove <name>: change the installed workflow packages and sync
   status    Show the pinned version, file state and available updates
   doctor    Check the workspace and explain how to fix problems
   sync      Regenerate framework files and apply migrations (--force discards hand edits)

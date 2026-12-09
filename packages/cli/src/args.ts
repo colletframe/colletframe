@@ -6,7 +6,7 @@ export interface ParsedArgs {
   flags: Record<string, string | boolean | string[]>;
 }
 
-const REPEATABLE = new Set(['agent']);
+const REPEATABLE = new Set(['agent', 'workflow']);
 const BOOLEAN = new Set(['json', 'yes', 'force', 'allow-major', 'help', 'version']);
 
 /** `--key value`, `--key=value` and boolean `--flag`. */

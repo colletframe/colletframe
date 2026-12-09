@@ -137,5 +137,23 @@ export const migrations: Migration[] = [
       log('added colletframe.models.json to .gitignore');
     },
   },
+  {
+    id: '0006-workflows-in-config',
+    description: 'Record the installed workflow packages in colletframe.json; workspaces made before them get the feature workflow.',
+    up({ root, log }) {
+      const path = resolveIn(root, 'colletframe.json');
+      if (!existsSync(path)) return;
+      const config = JSON.parse(readFileSync(path, 'utf8')) as Record<string, unknown>;
+      if (config.workflows !== undefined) return;
+      const next: Record<string, unknown> = {};
+      for (const [key, value] of Object.entries(config)) {
+        next[key] = value;
+        if (key === 'agents') next.workflows = ['feature'];
+      }
+      if (next.workflows === undefined) next.workflows = ['feature'];
+      writeText(path, `${JSON.stringify(next, null, 2)}\n`);
+      log('installed the feature workflow: added "workflows": ["feature"] to colletframe.json');
+    },
+  },
 ];
 

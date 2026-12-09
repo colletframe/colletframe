@@ -14,6 +14,7 @@ export type ErrorCode =
   | 'CF_MAJOR_UPDATE'
   | 'CF_DELEGATION_FAILED'
   | 'CF_UNKNOWN_DELEGATED_AGENT'
+  | 'CF_UNKNOWN_WORKFLOW'
   | 'CF_USAGE';
 
 export class ColletError extends Error {

@@ -7,6 +7,11 @@ name: Stage publish
 
 on:
   workflow_dispatch:
+    inputs:
+      package:
+        description: Stage only this package (e.g. @colletframe/workflow-feature, for a new package); empty stages every package
+        required: false
+        default: ''
 
 permissions:
   contents: read
@@ -35,7 +40,12 @@ jobs:
           fi
           tag=$(node -p "require('./.changeset/pre.json').mode === 'pre' ? require('./.changeset/pre.json').tag : 'latest'" 2>/dev/null || echo latest)
           echo "Staging with dist-tag $tag"
-          npm stage publish --workspaces --tag "$tag" --access public --provenance
+          if [ -n "$PACKAGE" ]; then
+            npm stage publish --workspace "$PACKAGE" --tag "$tag" --access public --provenance
+          else
+            npm stage publish --workspaces --tag "$tag" --access public --provenance
+          fi
           npm stage list
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          PACKAGE: ${{ inputs.package }}
