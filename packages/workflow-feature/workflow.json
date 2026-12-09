@@ -3,6 +3,7 @@
   "stages": [
     { "skill": "task.new", "done": "requirements/requirements.feature exists and has no @open scenario" },
     { "skill": "plan", "done": "plan/ has step files B<n>-*.md" },
+    { "skill": "plan-review", "done": "plan-review/review.md exists and every finding has a decision" },
     { "skill": "task.done", "done": "the task is in tasks/archive/" }
   ]
 }
