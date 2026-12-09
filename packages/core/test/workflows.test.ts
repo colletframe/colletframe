@@ -18,6 +18,7 @@ const feature: Workflow = {
     { skill: 'task.done', done: 'archived' },
   ],
   skills: [skill('plan', 'Plan it.')],
+  vendor: [{ path: 'lib.min.js', content: 'lib();' }],
 };
 const migration: Workflow = {
   name: 'migration',
@@ -40,7 +41,7 @@ describe('workflow packages', () => {
     const config = { configVersion: 1, agents: ['test-agent'], workflows: ['migration'], channel: 'beta' as const, updates: { check: false } };
     expect(installedSkills(v1, config).map((s) => s.id)).toEqual(['task.new', 'task.done', 'plan', 'reverse']);
     expect(installedSkills(v1, { ...config, workflows: [] }).map((s) => s.id)).toEqual(['task.new', 'task.done']);
-    expect(workflowFiles(v1, config).map((f) => f.path)).toEqual(['.colletframe/workflows/feature.json', '.colletframe/workflows/migration.json']);
+    expect(workflowFiles(v1, config).map((f) => f.path)).toEqual(['.colletframe/workflows/feature.json', '.colletframe/workflows/migration.json', '.colletframe/vendor/lib.min.js']);
     expect(JSON.parse(workflowFiles(v1, config)[1]!.content)).toMatchObject({ workflow: 'migration', extends: 'feature', stages: migration.stages });
   });
 
@@ -66,10 +67,11 @@ describe('workflow packages', () => {
     expect(readConfig(root).workflows).toEqual(['feature']);
     expect(existsSync(join(root, '.agent/plan.md'))).toBe(true);
     expect(JSON.parse(read(join(root, '.colletframe/workflows/feature.json'))).stages).toHaveLength(3);
+    expect(read(join(root, '.colletframe/vendor/lib.min.js'))).toBe('lib();');
 
     writeConfig(root, { ...readConfig(root), workflows: [] });
     const report = syncWorkspace(root, v1);
-    expect(report.deleted).toEqual(['.agent/plan.md', '.colletframe/workflows/feature.json']);
+    expect(report.deleted).toEqual(['.agent/plan.md', '.colletframe/vendor/lib.min.js', '.colletframe/workflows/feature.json']);
     expect(() => initWorkspace(tempDir(), v1, { agents: ['test-agent'], channel: 'beta', workflows: ['nope'] })).toThrow(/Unknown workflow/);
   });
 });

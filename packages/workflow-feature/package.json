@@ -35,6 +35,7 @@
   },
   "dependencies": {
     "@colletframe/core": "0.1.0-beta.2",
-    "@colletframe/skills": "0.1.0-beta.2"
+    "@colletframe/skills": "0.1.0-beta.2",
+    "mermaid": "12.4.1"
   }
 }
