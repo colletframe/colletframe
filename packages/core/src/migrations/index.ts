@@ -115,8 +115,7 @@ export const migrations: Migration[] = [
         if (key === 'agents') next.workflows = ['feature'];
       }
       if (next.workflows === undefined) next.workflows = ['feature'];
-      writeText(path, `${JSON.stringify(next, null, 2)}
-`);
+      writeText(path, `${JSON.stringify(next, null, 2)}\n`);
       log('installed the feature workflow: added "workflows": ["feature"] to colletframe.json');
     },
   },
