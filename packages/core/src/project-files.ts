@@ -1,6 +1,6 @@
 import { existsSync, readdirSync, statSync } from 'node:fs';
 import { isAbsolute, resolve } from 'node:path';
-import { APPLICATION_RULES_DIR, GIT_POLICY_FILE, KNOWLEDGE_FILE, MODELS_FILE, PROCESS_RULES_DIR, RULES_DIR, TARGETS_FILE, TASKS_FILE } from './constants.js';
+import { APPLICATION_RULES_DIR, GIT_POLICY_FILE, KNOWLEDGE_FILE, MODELS_FILE, PROCESS_RULES_DIR, PRODUCT_MAP_FILE, RULES_DIR, TARGETS_FILE, TASKS_FILE } from './constants.js';
 import { readText, resolveIn } from './fs-utils.js';
 import type { Problem } from './model.js';
 
@@ -9,7 +9,7 @@ import type { Problem } from './model.js';
  * them; it only tells the agent what is wrong so the right skill can fix it.
  */
 
-export const TARGET_KINDS = ['frontend', 'backend', 'mobile', 'infra', 'docs', 'tool', 'brand', 'other'] as const;
+export const TARGET_KINDS = ['frontend', 'backend', 'microservice', 'mobile', 'infra', 'docs', 'tool', 'brand', 'other'] as const;
 export const GIT_LEVELS = ['allow', 'ask', 'never'] as const;
 export const KNOWLEDGE_ADAPTERS = ['atlassian-mcp', 'local-wiki', 'manual'] as const;
 export const TASK_ID_PLACEHOLDERS = ['key', 'number', 'slug', 'date'] as const;
@@ -20,8 +20,9 @@ export const TARGET_ROLES = ['legacy'] as const;
 
 export interface Target {
   id: string;
-  kind: (typeof TARGET_KINDS)[number];
   path: string;
+  /** Older targets files carry the kind; it now lives in the product map. */
+  kind?: (typeof TARGET_KINDS)[number];
   conventions?: string;
   role?: (typeof TARGET_ROLES)[number];
 }
@@ -75,13 +76,13 @@ export function checkTargets(root: string): Problem[] {
   }
   const ids = new Set<string>();
   value.targets.forEach((entry, index) => {
-    if (!isObject(entry) || typeof entry.id !== 'string' || typeof entry.path !== 'string' || typeof entry.kind !== 'string') {
-      invalid(`targets[${index}] needs string "id", "kind" and "path"`);
+    if (!isObject(entry) || typeof entry.id !== 'string' || typeof entry.path !== 'string') {
+      invalid(`targets[${index}] needs string "id" and "path"`);
       return;
     }
     if (ids.has(entry.id)) invalid(`duplicate target id "${entry.id}"`);
     ids.add(entry.id);
-    if (!(TARGET_KINDS as readonly string[]).includes(entry.kind)) {
+    if (entry.kind !== undefined && !(TARGET_KINDS as readonly unknown[]).includes(entry.kind)) {
       invalid(`target "${entry.id}": kind must be one of ${TARGET_KINDS.join(', ')}`);
     }
     if (entry.role !== undefined && !(TARGET_ROLES as readonly unknown[]).includes(entry.role)) {
@@ -142,6 +143,79 @@ export function checkGitPolicy(root: string): Problem[] {
         if (!isObject(entry)) invalid(`targets.${id} must be an object`);
         else checkLevels(entry.actions, `targets.${id}.actions`, invalid);
       }
+    }
+  }
+  return problems;
+}
+
+export interface ProductMapSection {
+  id: string;
+  kind?: string;
+}
+
+/** The target sections of the product map: every `## <id>` heading with a `Kind:` line under it. Other sections, such as an overview, are not targets. */
+export function readProductMap(root: string): ProductMapSection[] | undefined {
+  const text = readText(resolveIn(root, PRODUCT_MAP_FILE));
+  if (text === undefined) return undefined;
+  const sections: ProductMapSection[] = [];
+  for (const line of text.split(/\r?\n/)) {
+    const heading = /^## +`?([^\s`]+)`?\s*$/.exec(line);
+    if (heading) {
+      sections.push({ id: heading[1]! });
+      continue;
+    }
+    const kind = /^Kind: +`?([^\s`]+)`?/.exec(line);
+    const current = sections[sections.length - 1];
+    if (kind && current && current.kind === undefined) current.kind = kind[1];
+  }
+  return sections.filter((s) => s.kind !== undefined);
+}
+
+/**
+ * The product map describes the targets; the targets file only says where each one is on this machine.
+ * Every connected target needs a section in the map, and every section names a target this developer can connect.
+ */
+export function checkProductMap(root: string): Problem[] {
+  const targetsText = readText(resolveIn(root, TARGETS_FILE));
+  if (targetsText === undefined) return [];
+  let ids: string[];
+  try {
+    const value: unknown = JSON.parse(targetsText);
+    if (!isObject(value) || !Array.isArray(value.targets)) return [];
+    ids = value.targets.filter((t): t is Json => isObject(t) && typeof t.id === 'string').map((t) => t.id as string);
+  } catch {
+    return [];
+  }
+  const fix = 'Ask the agent to fix it with the `target.add` skill.';
+  const sections = readProductMap(root);
+  if (sections === undefined) {
+    if (ids.length === 0) return [];
+    return [{ severity: 'warning', code: 'CF_PRODUCT_MAP_MISSING', message: `${PRODUCT_MAP_FILE} not found: the targets have no descriptions`, hint: fix }];
+  }
+  const problems: Problem[] = [];
+  const mapped = new Set(sections.map((s) => s.id));
+  for (const id of ids) {
+    if (!mapped.has(id)) {
+      problems.push({ severity: 'warning', code: 'CF_MAP_TARGET_MISSING', message: `Target "${id}" has no section in ${PRODUCT_MAP_FILE}`, hint: fix });
+    }
+  }
+  const connected = new Set(ids);
+  for (const section of sections) {
+    if (!connected.has(section.id)) {
+      problems.push({
+        severity: 'warning',
+        code: 'CF_MAP_TARGET_UNCONNECTED',
+        message: `${PRODUCT_MAP_FILE} describes "${section.id}", which is not connected in ${TARGETS_FILE}`,
+        hint: 'Clone it and connect it with the `target.add` skill, or remove its section if the product no longer has it.',
+      });
+    }
+    if (!(TARGET_KINDS as readonly unknown[]).includes(section.kind)) {
+      problems.push({
+        severity: 'warning',
+        code: 'CF_PRODUCT_MAP_INVALID',
+        message: `${PRODUCT_MAP_FILE}, section "${section.id}": "Kind:" must be one of ${TARGET_KINDS.join(', ')}`,
+        hint: fix,
+      });
     }
   }
   return problems;

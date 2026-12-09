@@ -12,8 +12,8 @@ Conventions are predefined standards per direction, shared by the team: `convent
 ## Steps
 
 1. **Check yourself.** List the sets in `conventions/`. Do not ask the human what exists.
-2. **Sets exist.** Propose a mapping: which target goes with which set, by the target's `kind` and the set's name. The human confirms or corrects it. Then ask whether some target needs a set that does not exist yet.
-3. **No sets, or no fitting set for a target.** Propose set names by target kind — `backend`, `frontend`, `mobile`, `devops` (for `infra`). The human confirms or corrects them. Create each set as a folder with `common.md` from the template below. Write as conventions only what you can see in the targets mapped to it (language, framework, test tools, lint and format configs), one line each; leave a heading with no lines rather than guess. Create case files only when the targets clearly have such a part.
+2. **Sets exist.** Propose a mapping: which target goes with which set, by the target's kind in the product map and the set's name. The human confirms or corrects it. Then ask whether some target needs a set that does not exist yet.
+3. **No sets, or no fitting set for a target.** Propose set names by target kind (the `Kind:` of the target in the product map, `collet.kb/knowledge/targets.md`) — `backend` (also for `microservice`), `frontend`, `mobile`, `devops` (for `infra`). The human confirms or corrects them. Create each set as a folder with `common.md` from the template below. Write as conventions only what you can see in the targets mapped to it (language, framework, test tools, lint and format configs), one line each; leave a heading with no lines rather than guess. Create case files only when the targets clearly have such a part.
 4. **Record the mapping.** Set `"conventions": "<set>"` on each target in `colletframe.targets.json`. A target the human wants to leave without a set gets no field.
 5. **Commit.** New sets are shared: offer to commit them on a separate branch and open a pull request, so the next person to onboard finds them. Follow the git policy (`git.setup` skill).
 

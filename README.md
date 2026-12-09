@@ -78,7 +78,7 @@ colletframe.targets.json  your targets: local paths of cloned repositories (your
 colletframe.git.json      what the agent may do in git for you (yours, not committed)
 conventions/              team conventions per direction
 collet.kb/rules/          rules learned from working with you
-collet.kb/knowledge/      product map
+collet.kb/knowledge/      product map: targets.md describes every target (kind, what it holds, links)
 tasks/active/             tasks in progress
 tasks/archive/            finished tasks
 overrides/                local changes to shipped skills and instructions

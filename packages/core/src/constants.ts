@@ -27,6 +27,9 @@ export const PROJECT_DIRS = [
   'overrides',
 ] as const;
 
+/** The shared product map: one section per target, the source of the target descriptions. */
+export const PRODUCT_MAP_FILE = 'collet.kb/knowledge/targets.md';
+
 /** Rules learned from the work: how we work, and what the application uses or does. */
 export const RULES_DIR = 'collet.kb/rules';
 export const PROCESS_RULES_DIR = 'collet.kb/rules/process';
