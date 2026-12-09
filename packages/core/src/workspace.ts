@@ -6,6 +6,7 @@ import { ColletError } from './errors.js';
 import { parseFrontmatter } from './frontmatter.js';
 import { readText, removeFile, resolveIn, sha256, writeText } from './fs-utils.js';
 import { ensureGitignore, missingIgnores } from './gitignore.js';
+import { attributesState, ensureAttributes, GITATTRIBUTES_FILE } from './gitattributes.js';
 import { emptyLock, readLock, writeLock, type Lock } from './lock.js';
 import type { GeneratedFile, ModelTier, Problem, Release, Skill } from './model.js';
 import { expandAgents } from './agents.js';
@@ -77,6 +78,11 @@ export function renderWorkspaceFiles(root: string, config: WorkspaceConfig, rele
   }
   for (const file of workflowFiles(release, config)) files.set(file.path, file.content);
   return [...files].map(([path, content]) => ({ path, content })).sort((a, b) => a.path.localeCompare(b.path));
+}
+
+/** The `.gitattributes` patterns of the generated files of the workspace's agents. */
+export function attributePatterns(release: Release, agents: string[]): string[] {
+  return agents.flatMap((agent) => release.drivers.find((d) => d.id === agent)?.generatedPatterns ?? []);
 }
 
 /** Compares disk, lock and (optionally) the desired release output. */
@@ -160,6 +166,11 @@ export function syncWorkspace(
       writeText(resolveIn(root, path), content);
       written.push(path);
     }
+  }
+
+  // Git keeps the generated files with LF on every machine, so a fresh clone matches the lock.
+  if (ensureAttributes(root, attributePatterns(release, readConfig(root).agents))) {
+    log(`updated the ColletFrame block in ${GITATTRIBUTES_FILE}`);
   }
 
   lock.colletframe = release.version;
@@ -295,6 +306,18 @@ export function doctorWorkspace(root: string, release: Release): DoctorReport {
       code: 'CF_MIGRATIONS_PENDING',
       message: `Pending migrations: ${status.pendingMigrations.join(', ')}`,
       hint: 'Run `npx @colletframe/cli sync`.',
+    });
+  }
+  const attributes = attributesState(root, attributePatterns(release, status.agents));
+  if (attributes !== 'ok') {
+    problems.push({
+      severity: 'warning',
+      code: attributes === 'missing' ? 'CF_GITATTRIBUTES_MISSING' : 'CF_GITATTRIBUTES_CHANGED',
+      message:
+        attributes === 'missing'
+          ? `${GITATTRIBUTES_FILE} has no ColletFrame block: on Windows git may check framework files out with CRLF`
+          : `The ColletFrame block in ${GITATTRIBUTES_FILE} was changed`,
+      hint: `Run \`npx @colletframe/cli sync\`: it writes the block and keeps the rest of ${GITATTRIBUTES_FILE} as it is.`,
     });
   }
   const notIgnored = missingIgnores(root);

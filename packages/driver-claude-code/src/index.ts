@@ -29,6 +29,7 @@ function renderSkill(skill: Skill): GeneratedFile[] {
 export const claudeCodeDriver: AgentDriver = {
   id: 'claude-code',
   title: 'Claude Code',
+  generatedPatterns: ['CLAUDE.md', '.claude/skills/colletframe*/**'],
   render(skills, context) {
     const instructions = { path: 'CLAUDE.md', content: renderInstructions(skills, { ...context, skillName }) };
     return [instructions, ...skills.flatMap(renderSkill)];
