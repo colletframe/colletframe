@@ -1,5 +1,34 @@
 # @colletframe/cli
 
+## 0.1.0-beta.3
+
+### Minor Changes
+
+- 7230144: Call the CLI as `npx @colletframe/cli <command>` everywhere: in the generated `CLAUDE.md`, the shipped skills, `doctor` hints, error hints and the help text. ColletFrame is not installed globally, so a bare `colletframe` command does not exist on the PATH.
+- 066fa81: Ways of working ship as workflow packages on top of the always-installed base skills (`@colletframe/skills`). The first one is the new npm package `@colletframe/workflow-feature`: its `workflow.json` lists the stages in order, the skill of each and when it counts as done, and its stage skills arrive with the next changes. `npx @colletframe/cli init --workflow <name>` (repeatable, default `feature`) chooses the packages; `npx @colletframe/cli workflow list | add <name> | remove <name>` changes them later. The choice is recorded in `colletframe.json` (`"workflows"`), `sync` installs the skills of the chosen packages only and writes each chain to `.colletframe/workflows/<name>.json`, tracked in the lock file. A package can build on another (`"extends"`). `task.new` records the workflow a task follows in its manifest, asking when several are installed. Migration `0006-workflows-in-config` installs `feature` in existing workspaces.
+
+### Patch Changes
+
+- Updated dependencies [f3ccb0f]
+- Updated dependencies [e59be37]
+- Updated dependencies [267031b]
+- Updated dependencies [eef00e0]
+- Updated dependencies [7230144]
+- Updated dependencies [075b1e5]
+- Updated dependencies [4ed3beb]
+- Updated dependencies [db038f7]
+- Updated dependencies [bb6508d]
+- Updated dependencies [1bd2808]
+- Updated dependencies [cf2ea89]
+- Updated dependencies [846b6b8]
+- Updated dependencies [6c90b49]
+- Updated dependencies [db1b482]
+- Updated dependencies [066fa81]
+  - @colletframe/core@0.1.0-beta.3
+  - @colletframe/skills@0.1.0-beta.3
+  - @colletframe/workflow-feature@0.1.0-beta.3
+  - @colletframe/driver-claude-code@0.1.0-beta.3
+
 ## 0.1.0-beta.2
 
 ### Minor Changes

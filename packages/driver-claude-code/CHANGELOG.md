@@ -1,5 +1,28 @@
 # @colletframe/driver-claude-code
 
+## 0.1.0-beta.3
+
+### Minor Changes
+
+- 7230144: Call the CLI as `npx @colletframe/cli <command>` everywhere: in the generated `CLAUDE.md`, the shipped skills, `doctor` hints, error hints and the help text. ColletFrame is not installed globally, so a bare `colletframe` command does not exist on the PATH.
+- cf2ea89: `task.done` and `task.reopen` only move the task folder between `tasks/active/` and `tasks/archive/`, with a script shipped with each skill (`git mv` when the folder is tracked). They no longer check the task or change its files.
+  
+  Skills can now ship files besides their instructions — scripts, templates, references. Drivers deliver them next to the skill (for Claude Code: `.claude/skills/<name>/<path>`), and they are tracked in the lock like every framework file.
+
+### Patch Changes
+
+- Updated dependencies [f3ccb0f]
+- Updated dependencies [e59be37]
+- Updated dependencies [267031b]
+- Updated dependencies [7230144]
+- Updated dependencies [db038f7]
+- Updated dependencies [cf2ea89]
+- Updated dependencies [846b6b8]
+- Updated dependencies [6c90b49]
+- Updated dependencies [db1b482]
+- Updated dependencies [066fa81]
+  - @colletframe/core@0.1.0-beta.3
+
 ## 0.1.0-beta.2
 
 ### Minor Changes
