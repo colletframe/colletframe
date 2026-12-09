@@ -7,7 +7,7 @@ import { readText, removeFile, resolveIn, sha256, writeText } from './fs-utils.j
 import { ensureGitignore, missingIgnores } from './gitignore.js';
 import { emptyLock, readLock, writeLock, type Lock } from './lock.js';
 import type { GeneratedFile, ModelTier, Problem, Release, Skill } from './model.js';
-import { checkGitPolicy, checkKnowledge, checkRules, checkTargets } from './project-files.js';
+import { checkGitPolicy, checkKnowledge, checkRules, checkTargets, checkTasks } from './project-files.js';
 
 /**
  * State of one framework-owned file:
@@ -296,6 +296,6 @@ export function doctorWorkspace(root: string, release: Release): DoctorReport {
       hint: 'Add them to .gitignore: they belong to one developer and must not be committed.',
     });
   }
-  problems.push(...checkTargets(root), ...checkGitPolicy(root), ...checkKnowledge(root), ...checkRules(root));
+  problems.push(...checkTargets(root), ...checkGitPolicy(root), ...checkKnowledge(root), ...checkTasks(root), ...checkRules(root));
   return { ok: !problems.some((p) => p.severity === 'error'), problems, status };
 }

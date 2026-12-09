@@ -1,23 +1,24 @@
 ---
 id: task.done
 title: Finish a task
-description: Use when the user says a task is finished, or when all of a task's pull requests are merged. Checks that it is really done and moves it from tasks/active/ to tasks/archive/.
+description: Use when the user says a task is finished. Moves the task folder from tasks/active/ to tasks/archive/ with the script shipped with this skill, and does nothing else.
 tier: fast
 ---
 
 # Finish a task
 
-Only tasks in progress stay in `tasks/active/`. A finished task moves, whole, to `tasks/archive/`, where it stays as history and as context for later tasks.
+Which folder a task is in is all that says whether it is finished. Finishing a task is only a move: `tasks/active/<id>/` becomes `tasks/archive/<id>/`, whole and unchanged.
+
+Do not check whether the task is really done, do not ask for a reason, and do not change any file of the task — not the manifest, not the requirements, not the knowledge base.
 
 ## Steps
 
-1. **Find the task** in `tasks/active/<id>/`. If the human did not name it and there are several, ask which one.
-2. **Check that it is done.** Read `manifest.json` and check each target in it:
-   - the pull request is merged (check through the hosting tool; if you cannot, ask the human);
-   - the acceptance criteria in `requirements/requirements.md` are all met, or the human explicitly accepted the ones that are not.
+1. **Find the task** in `tasks/active/`. If the human did not name it and it is not clear which one is meant, list the active tasks and ask.
+2. **Move it** with the script shipped with this skill, from the workspace root:
 
-   If something is not done, list it and ask whether to finish anyway. Finish only after an explicit yes, and record the reason in the history.
-3. **Update the manifest:** `"status": "done"`, `"completed": "<YYYY-MM-DD>"`, and a history entry `{ "date": "<YYYY-MM-DD>", "event": "done" }`.
-4. **Move the folder** from `tasks/active/<id>/` to `tasks/archive/<id>/` without changing its contents. Use `git mv` if the folder is tracked, so history follows it.
-5. **Knowledge.** If the task changed how the product works, check whether `collet.kb/knowledge/` or the source of truth needs an update, and propose it.
-6. **Report** what was checked and where the task now is. Commit the move as far as the git policy allows (`git.setup` skill).
+   ```sh
+   node <this skill's folder>/scripts/move-task.mjs done <id>
+   ```
+
+   The script moves the folder whole and uses `git mv` when git tracks it, so history follows the files. If it reports an error (no such task, or the archive already has a folder with that name), tell the human and stop.
+3. **Report** that the task is now in `tasks/archive/<id>/`. Committing the move is a git action like any other: follow the git policy (`git.setup` skill).

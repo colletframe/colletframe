@@ -10,7 +10,7 @@ export function tempDir(prefix = 'colletframe-'): string {
 }
 
 export function skill(id: string, body: string): Skill {
-  return { id, title: id, description: `Use for ${id}`, tier: 'fast', body, source: 'framework' };
+  return { id, title: id, description: `Use for ${id}`, tier: 'fast', body, files: [], source: 'framework' };
 }
 
 /** A tiny driver that writes one file per skill, enough to test ownership rules. */

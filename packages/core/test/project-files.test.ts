@@ -2,7 +2,7 @@ import { existsSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { migrations } from '../src/migrations/index.js';
-import { checkGitPolicy, checkKnowledge, checkRules, checkTargets } from '../src/project-files.js';
+import { checkGitPolicy, checkKnowledge, checkRules, checkTargets, checkTasks } from '../src/project-files.js';
 import { writeText as write } from '../src/fs-utils.js';
 import { read, tempDir } from './helpers.js';
 
@@ -92,6 +92,46 @@ describe('migration 0003-rules-folders', () => {
     expect(read(join(root, 'collet.kb/rules/old.md'))).toBe('# Old\n');
     expect(log).toEqual(['created collet.kb/rules/process/', 'created collet.kb/rules/application/']);
     expect(codes(checkRules(root))).toEqual(['CF_RULES_UNSORTED']);
+  });
+});
+
+describe('tasks file', () => {
+  const tasks = (root: string, id: unknown) => write(join(root, 'colletframe.tasks.json'), JSON.stringify({ tasksVersion: 1, id }));
+
+  it('is optional: a missing file is not a problem', () => {
+    expect(checkTasks(tempDir())).toEqual([]);
+  });
+
+  it('accepts every preset, a free pattern and any custom text, including ones that can repeat', () => {
+    const root = tempDir();
+    for (const id of [
+      { pattern: '{key}-{number}-{slug}', key: 'CF', number: { padding: 0 }, fromTracker: 'keep' },
+      { pattern: '{key}-{number}', key: 'CF', number: { padding: 3 } },
+      { pattern: '{date}-{slug}' },
+      { pattern: null },
+      { pattern: 'US {key}', key: 'X', fromTracker: 'own' },
+      { pattern: '{date}' },
+    ]) {
+      tasks(root, id);
+      expect(checkTasks(root), JSON.stringify(id)).toEqual([]);
+    }
+  });
+
+  it('reports what task.new could not follow', () => {
+    const root = tempDir();
+    write(join(root, 'colletframe.tasks.json'), '{ nope');
+    expect(codes(checkTasks(root))).toEqual(['CF_TASKS_INVALID']);
+    for (const id of [
+      { pattern: '{key}-{ticket}', key: 'CF' },
+      { pattern: '{key}-{number}' },
+      { pattern: 7 },
+      { pattern: '' },
+      { pattern: '{slug}', number: { padding: -1 } },
+      { pattern: '{slug}', fromTracker: 'sometimes' },
+    ]) {
+      tasks(root, id);
+      expect(codes(checkTasks(root)), JSON.stringify(id)).toEqual(['CF_TASKS_INVALID']);
+    }
   });
 });
 
