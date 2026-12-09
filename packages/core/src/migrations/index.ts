@@ -90,6 +90,42 @@ export const migrations: Migration[] = [
     },
   },
   {
+    id: '0004-conventions-common',
+    description:
+      'Conventions sets become folders of short lists: conventions/<set>/README.md is renamed to common.md, ' +
+      'which gets an empty "Read also" table for case files.',
+    up({ root, log }) {
+      const base = resolveIn(root, 'conventions');
+      if (!existsSync(base)) return;
+      for (const entry of readdirSync(base, { withFileTypes: true })) {
+        if (!entry.isDirectory()) continue;
+        const set = `conventions/${entry.name}`;
+        const readme = resolveIn(root, `${set}/README.md`);
+        const common = resolveIn(root, `${set}/common.md`);
+        if (!existsSync(readme)) continue;
+        if (existsSync(common)) {
+          log(`kept ${set}/README.md: ${set}/common.md already exists — merge them by hand`);
+          continue;
+        }
+        const text = readFileSync(readme, 'utf8');
+        const table = '## Read also\n\n| File | Read when |\n|---|---|\n';
+        let next = text;
+        if (!/^## Read also\s*$/m.test(text)) {
+          const lines = text.split(/\r?\n/);
+          const applies = lines.findIndex((line) => line.startsWith('Applies to:'));
+          const heading = lines.findIndex((line) => line.startsWith('# '));
+          const at = applies >= 0 ? applies + 1 : heading >= 0 ? heading + 1 : 0;
+          const before = lines.slice(0, at).join('\n');
+          const after = lines.slice(at).join('\n').replace(/^\n+/, '');
+          next = `${before}${before ? '\n\n' : ''}${table}${after ? `\n${after}` : ''}`;
+        }
+        writeText(common, next);
+        rmSync(readme);
+        log(`renamed ${set}/README.md to ${set}/common.md and added the "Read also" table`);
+      }
+    },
+  },
+  {
     id: '0005-models-file-ignored',
     description: 'Keep colletframe.models.json, the per-developer choice of models for delegated agents, out of git.',
     up({ root, log }) {
