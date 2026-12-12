@@ -1,6 +1,6 @@
 {
   "name": "@colletframe/driver-cursor",
-  "version": "0.1.0-beta.5",
+  "version": "0.1.0-beta.6",
   "description": "ColletFrame driver for Cursor: packages neutral skills into Cursor skills and an always-applied project rule.",
   "license": "Apache-2.0",
   "type": "module",
@@ -32,6 +32,6 @@
     "provenance": true
   },
   "dependencies": {
-    "@colletframe/core": "0.1.0-beta.5"
+    "@colletframe/core": "0.1.0-beta.6"
   }
 }
