@@ -1,5 +1,19 @@
 # @colletframe/cli
 
+## 0.1.0-beta.6
+
+### Patch Changes
+
+- e6ea2f9: Point the package homepage to the ColletFrame site.
+- Updated dependencies [e6ea2f9]
+  - @colletframe/core@0.1.0-beta.6
+  - @colletframe/skills@0.1.0-beta.6
+  - @colletframe/driver-claude-code@0.1.0-beta.6
+  - @colletframe/driver-cursor@0.1.0-beta.6
+  - @colletframe/driver-copilot@0.1.0-beta.6
+  - @colletframe/workflow-feature@0.1.0-beta.6
+  - @colletframe/workflow-reverse@0.1.0-beta.6
+
 ## 0.1.0-beta.5
 
 ### Minor Changes

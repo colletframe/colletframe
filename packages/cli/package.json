@@ -1,6 +1,6 @@
 {
   "name": "@colletframe/cli",
-  "version": "0.1.0-beta.5",
+  "version": "0.1.0-beta.6",
   "description": "ColletFrame CLI: install, update and check a ColletFrame workspace.",
   "license": "Apache-2.0",
   "type": "module",
@@ -36,12 +36,12 @@
     "colletframe": "dist/bin.js"
   },
   "dependencies": {
-    "@colletframe/core": "0.1.0-beta.5",
-    "@colletframe/skills": "0.1.0-beta.5",
-    "@colletframe/driver-claude-code": "0.1.0-beta.5",
-    "@colletframe/workflow-feature": "0.1.0-beta.5",
-    "@colletframe/driver-cursor": "0.1.0-beta.5",
-    "@colletframe/workflow-reverse": "0.1.0-beta.5",
-    "@colletframe/driver-copilot": "0.1.0-beta.5"
+    "@colletframe/core": "0.1.0-beta.6",
+    "@colletframe/skills": "0.1.0-beta.6",
+    "@colletframe/driver-claude-code": "0.1.0-beta.6",
+    "@colletframe/workflow-feature": "0.1.0-beta.6",
+    "@colletframe/driver-cursor": "0.1.0-beta.6",
+    "@colletframe/workflow-reverse": "0.1.0-beta.6",
+    "@colletframe/driver-copilot": "0.1.0-beta.6"
   }
 }

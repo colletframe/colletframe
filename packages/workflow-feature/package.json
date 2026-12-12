@@ -1,6 +1,6 @@
 {
   "name": "@colletframe/workflow-feature",
-  "version": "0.1.0-beta.5",
+  "version": "0.1.0-beta.6",
   "description": "ColletFrame feature workflow: build functionality from a list of requirements (plan, plan review, implement, review fixes, docs).",
   "license": "Apache-2.0",
   "type": "module",
@@ -34,8 +34,8 @@
     "provenance": true
   },
   "dependencies": {
-    "@colletframe/core": "0.1.0-beta.5",
-    "@colletframe/skills": "0.1.0-beta.5",
+    "@colletframe/core": "0.1.0-beta.6",
+    "@colletframe/skills": "0.1.0-beta.6",
     "mermaid": "12.4.1"
   }
 }
