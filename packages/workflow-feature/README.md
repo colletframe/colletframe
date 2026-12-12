@@ -6,4 +6,4 @@ Chain: task.new → plan → plan-review → implement → review-fix → docs �
 
 Installed into a workspace with `npx @colletframe/cli init --workflow feature` (the default) or `npx @colletframe/cli workflow add feature`.
 
-Part of [ColletFrame](https://github.com/colletframe/colletframe). Licensed under Apache-2.0.
+Part of [ColletFrame](https://github.com/colletframe/colletframe). Website and docs: [colletframe.web.app](https://colletframe.web.app), guides: [colletframe.web.app/guides](https://colletframe.web.app/guides). Licensed under Apache-2.0.

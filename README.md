@@ -2,6 +2,8 @@
 
 **An engineering process for AI-assisted development.**
 
+Website and docs: [colletframe.web.app](https://colletframe.web.app) · Guides: [colletframe.web.app/guides](https://colletframe.web.app/guides)
+
 ColletFrame turns work with AI coding agents (Claude Code, GitHub Copilot, Cursor and others) into a reproducible workflow: stages, artifacts, quality gates and conventions that grow with every code review. It lives in its own workspace repository and drives a feature across all of your product's repositories — frontend, backend, mobile, deployment.
 
 > **Status: early development.** ColletFrame installs into a workspace, pins its version, updates and rolls back, onboards the workspace and runs the task lifecycle (start, finish, reopen). The workflow stages (planning, implementation, review) come next.

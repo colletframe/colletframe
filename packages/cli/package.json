@@ -9,7 +9,7 @@
     "url": "git+https://github.com/colletframe/colletframe.git",
     "directory": "packages/cli"
   },
-  "homepage": "https://github.com/colletframe/colletframe#readme",
+  "homepage": "https://colletframe.web.app",
   "engines": {
     "node": ">=20"
   },
