@@ -4,4 +4,4 @@ ColletFrame driver for GitHub Copilot: packages neutral skills into Copilot skil
 
 ColletFrame writes only its own files in `.github/`: the instructions file and the `colletframe-*` skills. Workflows and anything else there belong to the project. The personal custom agents `.github/agents/colletframe-<agent>.agent.md`, which choose the model of each delegated agent, are written by the `models.setup` skill and kept out of git.
 
-Part of [ColletFrame](https://github.com/colletframe/colletframe). Licensed under Apache-2.0.
+Part of [ColletFrame](https://github.com/colletframe/colletframe). Website and docs: [colletframe.web.app](https://colletframe.web.app), guides: [colletframe.web.app/guides](https://colletframe.web.app/guides). Licensed under Apache-2.0.

@@ -14,4 +14,4 @@ A target with `"role": "legacy"` is only read: no branches, commits or pull requ
 
 Install with `npx @colletframe/cli init --workflow reverse` or `npx @colletframe/cli workflow add reverse`.
 
-Part of [ColletFrame](https://github.com/colletframe/colletframe). Licensed under Apache-2.0.
+Part of [ColletFrame](https://github.com/colletframe/colletframe). Website and docs: [colletframe.web.app](https://colletframe.web.app), guides: [colletframe.web.app/guides](https://colletframe.web.app/guides). Licensed under Apache-2.0.
