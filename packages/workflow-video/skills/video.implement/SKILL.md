@@ -11,7 +11,7 @@ The video is built in the studio target (kind `video`), by plan steps, each done
 
 ## Steps
 
-1. **Check the inputs:** `fact-check.md` is signed, every item of `design/brief.md` is answered, and every scene of the storyboard is covered by footage or the kit.
+1. **Check the inputs:** `fact-check.md` is signed, and `node .colletframe/vendor/video-check.mjs tasks/active/<id> video.design-brief` passes: every scene's need is covered by an approved item placed in the design target. **Do not start while it fails**: the check of this stage reports it too. Add an addendum to the brief instead.
 2. **List the steps** in `implement/build.md` from the template: voice, timeline, scene code, render, mix, subtitles, thumbnail, frame sheet. A Short cut reuses the source video's voice and footage and says so in its steps.
 3. **Do each step.** {{agent video-implement.step}} Give the agent the step, the task's artifacts it needs and the studio target's path. Its output goes to the studio target and to `out/<task-id>/`, which is personal and never committed. Mark the step `done` when its output exists and you checked it.
 4. **Run the engine checks** on the release files and record the result in `Engine checks:`. Fix and run them again until they pass.

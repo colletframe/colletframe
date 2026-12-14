@@ -44,6 +44,12 @@ export const DELEGATED_AGENTS: readonly DelegatedAgent[] = [
     does: 'the independent review of a video plan: secrecy, brand, voice limits, format',
     defaultTier: 'balanced',
   },
+  {
+    id: 'video.design-brief.make',
+    stage: 'video.design-brief',
+    does: 'makes one work item of a design brief from its context package, only from the existing kit',
+    defaultTier: 'balanced',
+  },
   { id: 'video-implement.step', stage: 'video.implement', does: 'does one build step of a video in the studio target', defaultTier: 'balanced' },
 ];
 
