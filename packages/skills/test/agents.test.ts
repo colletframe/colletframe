@@ -16,8 +16,8 @@ describe('delegated agents in the shipped skills', () => {
   it('start agents only through {{agent <id>}}, which carries the instruction to take the model from colletframe.models.json', () => {
     for (const skill of skills) {
       const outside = skill.body.replace(AGENT_MARKER, '');
-      // models.setup defines the agents (in Cursor it writes their subagent files); it hands no work over.
-      if (skill.id !== 'models.setup') expect(outside, skill.id).not.toMatch(/subagent|Hand this to the agent/i);
+      // models.setup defines the agents (in Cursor it writes their subagent files) and roles.setup names the subagent adapter of a role; neither hands work over.
+      if (skill.id !== 'models.setup' && skill.id !== 'roles.setup') expect(outside, skill.id).not.toMatch(/subagent|Hand this to the agent/i);
       else expect(outside).not.toMatch(/Hand this to the agent/i);
       for (const [marker] of skill.body.matchAll(AGENT_MARKER)) {
         expect(expandAgents(marker, skill.id)).toContain('colletframe.models.json');

@@ -15,3 +15,4 @@ export * from './agents.js';
 export * from './workflows.js';
 export * from './update-check.js';
 export { migrations } from './migrations/index.js';
+export * from './roles.js';

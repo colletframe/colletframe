@@ -1,6 +1,7 @@
 import type { WorkspaceConfig } from './config.js';
 import { CONFIG_FILE } from './constants.js';
 import { ColletError } from './errors.js';
+import { installedRoles, ROLES_FILE } from './roles.js';
 import type { GeneratedFile, Release, Skill, Workflow, WorkflowStage } from './model.js';
 
 /** Where `sync` puts the chain of each installed workflow, for the skills that follow it. */
@@ -55,6 +56,12 @@ export function checkWorkflow(release: Release, workflow: Workflow): string[] {
   const available = new Set([...release.skills, ...resolveWorkflows(release, [workflow.name]).flatMap((w) => w.skills)].map((s) => s.id));
   const problems: string[] = [];
   if (workflow.stages.length === 0) problems.push(`workflow "${workflow.name}" has no stages`);
+  const roles = resolveWorkflows(release, [workflow.name]).flatMap((w) => w.roles ?? []).map((r) => r.id);
+  for (const skill of workflow.skills) {
+    for (const [, id] of skill.body.matchAll(/\{\{role ([a-z0-9.-]+)\}\}/g)) {
+      if (!roles.includes(id!)) problems.push(`workflow "${workflow.name}": skill "${skill.id}" asks the role "${id}", which it does not declare`);
+    }
+  }
   for (const step of workflow.onboarding ?? []) {
     if (!available.has(step.skill)) problems.push(`workflow "${workflow.name}": onboarding skill "${step.skill}" is not shipped`);
     if (step.done.trim() === '') problems.push(`workflow "${workflow.name}": onboarding step "${step.skill}" does not say when it is done`);
@@ -106,9 +113,16 @@ export function workflowFiles(release: Release, config: WorkspaceConfig): Genera
         ...(workflow.extends ? { extends: workflow.extends } : {}),
         stages: workflow.stages,
         ...(workflow.onboarding ? { onboarding: workflow.onboarding } : {}),
+        ...(workflow.roles ? { roles: workflow.roles } : {}),
       },
       null,
       2,
     )}\n`,
-  })), ...(workflows.length > 0 ? [{ path: ONBOARDING_FILE, content: `${JSON.stringify({ steps: composeOnboarding(release, config) }, null, 2)}\n` }] : []), ...vendor];
+  })), ...rolesFile(release, config), ...(workflows.length > 0 ? [{ path: ONBOARDING_FILE, content: `${JSON.stringify({ steps: composeOnboarding(release, config) }, null, 2)}\n` }] : []), ...vendor];
+}
+
+/** The roles of the installed workflows, for the `roles.setup` skill; no file when none declares a role. */
+function rolesFile(release: Release, config: WorkspaceConfig): GeneratedFile[] {
+  const roles = installedRoles(release, config);
+  return roles.length > 0 ? [{ path: ROLES_FILE, content: `${JSON.stringify({ roles }, null, 2)}\n` }] : [];
 }
