@@ -14,6 +14,7 @@ const ORDER = [
   'knowledge.setup',
   'tasks.setup',
   'models.setup',
+  'roles.setup',
   'git.setup',
   'task.new',
   'task.navigate',

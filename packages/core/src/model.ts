@@ -79,6 +79,14 @@ export interface WorkflowStage {
   repeats?: boolean;
 }
 
+/** Someone other than the person driving the task whom a stage asks, e.g. a designer. A package declares it; `colletframe.json` names how to reach it. */
+export interface WorkflowRole {
+  id: string;
+  title: string;
+  /** What the role answers, in a few words. */
+  does: string;
+}
+
 /**
  * A workflow package: one way of working, shipped as its own npm package.
  * It adds stage skills to the base skills and orders the stages of a task.
@@ -96,6 +104,8 @@ export interface Workflow {
    * `target.add` or skills of the package. Onboarding runs the union of the installed workflows' lists.
    */
   onboarding?: WorkflowStage[];
+  /** Roles its stages ask with `{{role <id>}}`. */
+  roles?: WorkflowRole[];
   skills: Skill[];
   /**
    * Third-party files the stage skills need, e.g. a library a generated page loads. One copy per workspace,

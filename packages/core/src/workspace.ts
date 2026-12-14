@@ -10,6 +10,7 @@ import { attributesState, ensureAttributes, GITATTRIBUTES_FILE } from './gitattr
 import { emptyLock, readLock, writeLock, type Lock } from './lock.js';
 import type { GeneratedFile, ModelTier, Problem, Release, Skill } from './model.js';
 import { expandAgents } from './agents.js';
+import { checkRoles, expandRoles, installedRoles } from './roles.js';
 import { checkGitPolicy, checkKnowledge, checkModels, checkProductMap, checkRules, checkTargets, checkTasks } from './project-files.js';
 
 /**
@@ -60,9 +61,11 @@ export function applyOverrides(root: string, skills: Skill[]): Skill[] {
 /** Renders every framework-owned file the workspace should contain for this release. */
 export function renderWorkspaceFiles(root: string, config: WorkspaceConfig, release: Release): GeneratedFile[] {
   // Hand-overs to delegated agents are written as {{agent <id>}} and carry the same instruction everywhere.
+  // Questions to a role are written as {{role <id>}} and carry the same instruction everywhere.
+  const roles = installedRoles(release, config);
   const skills = applyOverrides(root, installedSkills(release, config)).map((skill) => ({
     ...skill,
-    body: expandAgents(skill.body, `skill ${skill.id}`),
+    body: expandRoles(expandAgents(skill.body, `skill ${skill.id}`), `skill ${skill.id}`, roles),
   }));
   const projectInstructions = readText(resolveIn(root, INSTRUCTIONS_OVERRIDE));
   const context = projectInstructions === undefined ? {} : { projectInstructions };
@@ -379,6 +382,6 @@ export function doctorWorkspace(root: string, release: Release): DoctorReport {
       hint: 'Add them to .gitignore: they belong to one developer and must not be committed.',
     });
   }
-  problems.push(...checkTargets(root), ...checkProductMap(root), ...checkGitPolicy(root), ...checkKnowledge(root), ...checkTasks(root), ...checkRules(root), ...checkModels(root));
+  problems.push(...checkTargets(root), ...checkProductMap(root), ...checkGitPolicy(root), ...checkKnowledge(root), ...checkTasks(root), ...checkRules(root), ...checkModels(root), ...checkRoles(release, readConfig(root)));
   return { ok: !problems.some((p) => p.severity === 'error'), problems, status };
 }

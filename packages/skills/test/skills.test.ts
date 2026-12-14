@@ -78,3 +78,19 @@ describe('onboarding composed from workflow packages', () => {
     expect(text.indexOf('**Product map**')).toBeLessThan(text.indexOf('**Check**'));
   });
 });
+
+describe('roles.setup', () => {
+  const text = () => loadSkills().find((s) => s.id === 'roles.setup')!.body;
+
+  it('asks an adapter per declared role, person by default, session only in Claude Code', () => {
+    expect(text()).toContain('.colletframe/roles.json');
+    expect(text()).toMatch(/Propose `person`\. Offer `session` only when the workspace's agent is Claude Code/);
+    expect(text()).toMatch(/A role with no entry uses `person`/);
+  });
+
+  it('writes a subagent definition from its template, and no agent approves', () => {
+    expect(text()).toMatch(/colletframe-role-<id with dots as hyphens>\.md/);
+    expect(text()).toMatch(/\*\*An agent answers; it never approves\.\*\*/);
+    expect(text()).toMatch(/You never approve, sign or accept anything: the person does/);
+  });
+});

@@ -1,5 +1,6 @@
 import { CHANNELS, CONFIG_FILE, CONFIG_VERSION, type Channel } from './constants.js';
 import { ColletError } from './errors.js';
+import { ROLE_ADAPTERS, type RoleSetting } from './roles.js';
 import { readJson, resolveIn, writeJson } from './fs-utils.js';
 
 /** Project-owned workspace configuration (`colletframe.json`). Committed, never contains secrets. */
@@ -11,6 +12,8 @@ export interface WorkspaceConfig {
   workflows?: string[];
   /** npm dist-tag the workspace follows when looking for updates. */
   channel: Channel;
+  /** How each role of the installed workflows is reached; a role with no entry uses `person`. Written by `roles.setup`. */
+  roles?: Record<string, RoleSetting>;
   updates: {
     /** Check the registry for a newer version at most once a day. Never applies anything. */
     check: boolean;
@@ -42,6 +45,17 @@ export function validateConfig(value: unknown): WorkspaceConfig {
   const updates = config.updates as Record<string, unknown> | undefined;
   if (typeof updates !== 'object' || updates === null || typeof updates.check !== 'boolean') {
     fail('"updates.check" must be a boolean');
+  }
+  if (config.roles !== undefined) {
+    if (typeof config.roles !== 'object' || config.roles === null || Array.isArray(config.roles)) fail('"roles" must be an object keyed by role');
+    for (const [id, setting] of Object.entries(config.roles as Record<string, unknown>)) {
+      const s = setting as Record<string, unknown> | null;
+      if (typeof s !== 'object' || s === null || !(ROLE_ADAPTERS as readonly unknown[]).includes(s.adapter)) {
+        fail(`"roles.${id}.adapter" must be one of: ${ROLE_ADAPTERS.join(', ')}`);
+      } else if (s.adapter === 'session' && (typeof s.session !== 'string' || s.session.trim() === '')) {
+        fail(`"roles.${id}.session" must name the session that answers`);
+      }
+    }
   }
   return value as WorkspaceConfig;
 }
