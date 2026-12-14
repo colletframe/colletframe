@@ -11,7 +11,7 @@ import { emptyLock, readLock, writeLock, type Lock } from './lock.js';
 import type { GeneratedFile, ModelTier, Problem, Release, Skill } from './model.js';
 import { expandAgents } from './agents.js';
 import { checkRoles, expandRoles, installedRoles } from './roles.js';
-import { checkGitPolicy, checkKnowledge, checkModels, checkProductMap, checkRules, checkTargets, checkTasks } from './project-files.js';
+import { checkGitPolicy, checkKnowledge, checkModels, checkDesignKit, checkProductMap, checkRules, checkTargets, checkTasks } from './project-files.js';
 
 /**
  * State of one framework-owned file:
@@ -382,6 +382,6 @@ export function doctorWorkspace(root: string, release: Release): DoctorReport {
       hint: 'Add them to .gitignore: they belong to one developer and must not be committed.',
     });
   }
-  problems.push(...checkTargets(root), ...checkProductMap(root), ...checkGitPolicy(root), ...checkKnowledge(root), ...checkTasks(root), ...checkRules(root), ...checkModels(root), ...checkRoles(release, readConfig(root)));
+  problems.push(...checkTargets(root), ...checkProductMap(root), ...checkDesignKit(root), ...checkGitPolicy(root), ...checkKnowledge(root), ...checkTasks(root), ...checkRules(root), ...checkModels(root), ...checkRoles(release, readConfig(root)));
   return { ok: !problems.some((p) => p.severity === 'error'), problems, status };
 }

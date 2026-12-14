@@ -94,3 +94,13 @@ describe('roles.setup', () => {
     expect(text()).toMatch(/You never approve, sign or accept anything: the person does/);
   });
 });
+
+describe('video targets in target.add', () => {
+  it('knows the video kind and the minimum of a design target, which video tasks only read', () => {
+    const text = loadSkills().find((s) => s.id === 'target.add')!.body;
+    expect(text).toMatch(/`video` — the studio of a video workspace/);
+    expect(text).toMatch(/`BRAND\.md`.*`kit\/VERSION`.*`videos\/<task-id>\/`.*`reviews\/<task-id>\.md`/);
+    expect(text).toMatch(/Video tasks only read it; only the designer writes it/);
+    expect(text).toMatch(/has no demo target/);
+  });
+});
