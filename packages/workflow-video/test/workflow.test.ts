@@ -76,6 +76,7 @@ describe('video workflow package', () => {
     expect(video.package).toBe('@colletframe/workflow-video');
     expect(video.extends).toBeUndefined();
     expect(video.stages.map((s) => s.skill)).toEqual([
+      'video.director',
       'task.new',
       'video.plan',
       'video.plan-review',
@@ -183,5 +184,48 @@ describe('video workflow package', () => {
       if (/design target/.test(skill.body)) expect(skill.body, skill.id).toMatch(/only read|only reads|you only read/);
       expect(skill.body, skill.id).not.toMatch(/write (it )?(to|in|into) the design target/i);
     }
+  });
+});
+
+describe('video.director', () => {
+  const plan = (rows: string, requests = '') =>
+    `# Content plan\n\n## Brief\nAudience: developers\nGoals: show the product\nPlatform: YouTube\nTone: calm\nSeries: guides\nMust not be shown: tokens\nApproved: Dana, 2026-12-14\n\n## Videos\n| # | Video | Format | Status | Task |\n|---|---|---|---|---|\n${rows}\n\n## Requests\n${requests}`;
+  const request = '### 1. Install\nStatus: approved\nGoal: install it\nViewer: a developer\nMust understand: one command\nKey facts: init writes files — docs\nFormat: 16:9\nSource video: —\nNot shown: —\nApproved: Dana, 2026-12-14\n';
+
+  it('comes before task.new, and its first run is an onboarding step', () => {
+    expect(video.stages[0]!.skill).toBe('video.director');
+    expect(video.stages[1]!.skill).toBe('task.new');
+    expect(video.onboarding!.map((s) => s.skill).at(-1)).toBe('video.director');
+    expect(video.stages[0]!.done).toMatch(/Status: approved/);
+  });
+
+  it('writes the plan and every change only after the person\'s yes', () => {
+    expect(body('video.director')).toMatch(/\*\*Nothing in the plan changes without the person's yes\.\*\*/);
+    expect(body('video.director')).toMatch(/Write.*`wiki\/content-plan\.md` from the template only after the person approves it/);
+    expect(body('video.director')).toMatch(/node \.colletframe\/vendor\/video-check\.mjs \. video\.director/);
+  });
+
+  it('checks the plan: an empty template fails, a filled plan with an approved request passes', () => {
+    expect(check(task({}), 'video.director')).toEqual(['wiki/content-plan.md does not exist']);
+    expect(check(task({ 'wiki/content-plan.md': template('video.director') }), 'video.director').length).toBeGreaterThan(3);
+    expect(check(task({ 'wiki/content-plan.md': plan('| 1 | Install | 16:9 | requested | — |', request) }), 'video.director')).toEqual([]);
+    const agent = plan('| 1 | Install | 16:9 | requested | — |', request.replace('Approved: Dana', 'Approved: subagent'));
+    expect(check(task({ 'wiki/content-plan.md': agent }), 'video.director')).toEqual([expect.stringMatching(/only the person approves a request/)]);
+  });
+
+  it('a request states everything task.new needs, so nothing it states becomes an @open question', () => {
+    const text = template('video.director');
+    for (const name of ['Goal', 'Viewer', 'Must understand', 'Key facts', 'Format', 'Source video']) expect(text).toMatch(new RegExp(`^${name}: `, 'm'));
+    expect(body('video.director')).toMatch(/everything the request states is already decided, so it does not become an `@open` question/);
+    expect(check(task({ 'wiki/content-plan.md': plan('| 1 | Install | 16:9 | requested | — |', request.replace(/Key facts:.*\n/, '')) }), 'video.director')).toEqual(['wiki/content-plan.md: request "1. Install" has no "Key facts:"']);
+  });
+
+  it('asks a later run to mark the videos whose tasks are archived as done', () => {
+    const root = task({ 'wiki/content-plan.md': plan('| 1 | Install | 16:9 | in progress | 01-install |\n| 2 | Update | 16:9 | requested | 02-update |'), 'tasks/archive/01-install/manifest.json': '{}', 'tasks/active/02-update/manifest.json': '{}' });
+    expect(check(root, 'video.director')).toEqual([
+      'wiki/content-plan.md: the task 01-install of video "Install" is archived: mark the video done',
+      'wiki/content-plan.md: the task 02-update of video "Update" is active: mark the video in progress',
+    ]);
+    expect(body('video.director')).toMatch(/a task that is archived marks its video `done`/);
   });
 });
