@@ -1,7 +1,7 @@
 ---
 id: onboarding
 title: Onboard this workspace
-description: Use when colletframe.targets.json is missing in the workspace root, or when the user asks to set up or connect ColletFrame. Walks through targets, conventions, the source of truth, how tasks are named and the models of delegated agents.
+description: Use when colletframe.targets.json is missing in the workspace root, when the user asks to set up or connect ColletFrame, or after a workflow was added. Runs the setup steps the installed workflow packages declare — for code workflows the targets, conventions, the source of truth, how tasks are named and the models of delegated agents — and only what is still missing.
 tier: balanced
 ---
 
@@ -11,23 +11,22 @@ Sets the workspace up for this developer through conversation. You do the work; 
 
 ## Steps
 
-Run the steps in order. A step whose result already exists is checked, not repeated: onboarding can be resumed or run again at any time.
+Run the steps in order. A step whose result already exists is checked, not repeated: onboarding can be resumed or run again at any time — after `npx @colletframe/cli workflow add`, running it again does only the new workflow's missing steps.
 
-0. **Git in the workspace.** If the workspace folder is a git repository (`git rev-parse --is-inside-work-tree` succeeds), say nothing and go on. If it is not, ask once whether the human wants git here, and explain: without git the workspace is personal — one person on one device — and sharing conventions, rules and knowledge with a team needs git. With a yes, run `git init` and go on as a git workspace. With a no, go on without git: every later step that would commit, push or open a pull request in the workspace is skipped with a one-line note. Ask it only in this step; a workspace that runs `git init` later works as a git workspace.
-1. **Targets** — run the `target.add` skill. Done when `colletframe.targets.json` exists and lists at least one target that passes its checks, and every target has its section in the product map `collet.kb/knowledge/targets.md` (`target.add` writes both in the same run).
-2. **Conventions** — run the `conventions.setup` skill. Done when every target has a `conventions` field whose set exists in `conventions/`, or the human chose to leave a target without one.
-3. **Source of truth** — run the `knowledge.setup` skill. Done when `colletframe.knowledge.json` exists and this developer's access to the source works.
-4. **Task names** — run the `tasks.setup` skill. Done when `colletframe.tasks.json` exists.
-5. **Models** — run the `models.setup` skill. Done when `colletframe.models.json` exists.
-6. **Product map** — check `collet.kb/knowledge/targets.md`: every target has its `## <id>` section with `Kind:`, `Holds:` and `Links:`, as `target.add` writes it. Now that all targets are connected, fill in the `Links:` between them that you found (calls, contracts, events, shared packages), by target `id`. Use only what you read in the targets; mark guesses as guesses. This file is shared: if it exists, only add what is missing.
-7. **Check** — run `npx @colletframe/cli doctor --json` and fix what it reports with the skill named in each hint.
+The setup steps come from the installed workflow packages. Each package declares the steps it needs; `sync` composes them into `.colletframe/onboarding.json`: one list of `{ "skill", "done", "workflows" }` in order, a step several workflows need listed once, a step no installed workflow needs not listed at all.
+
+1. **Git in the workspace.** If the workspace folder is a git repository (`git rev-parse --is-inside-work-tree` succeeds), say nothing and go on. If it is not, ask once whether the human wants git here, and explain: without git the workspace is personal — one person on one device — and sharing conventions, rules and knowledge with a team needs git. With a yes, run `git init` and go on as a git workspace. With a no, go on without git: every later step that would commit, push or open a pull request in the workspace is skipped with a one-line note. Ask it only in this step; a workspace that runs `git init` later works as a git workspace.
+2. **The workflows' steps.** Read `.colletframe/onboarding.json` and take its steps in order. For each: if its `done` condition already holds, say so in one line and go on; otherwise run its skill until it holds. Never run a setup skill the list does not name. If the file does not exist, no workflow is installed and there are no such steps. For the code workflows (`feature`, `reverse`) the list is targets (`target.add`), conventions (`conventions.setup`), the source of truth (`knowledge.setup`), task names (`tasks.setup`) and models (`models.setup`).
+3. **Product map** — if the workspace has targets, check `collet.kb/knowledge/targets.md`: every target has its `## <id>` section with `Kind:`, `Holds:` and `Links:`, as `target.add` writes it. Now that all targets are connected, fill in the `Links:` between them that you found (calls, contracts, events, shared packages), by target `id`. Use only what you read in the targets; mark guesses as guesses. This file is shared: if it exists, only add what is missing.
+4. **Check** — run `npx @colletframe/cli doctor --json` and fix what it reports with the skill named in each hint.
 
 ## Summary
 
-At the end, show the human a short report:
+At the end, show the human a short report. Leave out the lines of steps this workspace does not have:
 
 ```
 Onboarding complete
+Steps:       <each step of .colletframe/onboarding.json: done now, or already done>
 Targets:     <id> (<kind>) <path> — conventions: <set>
 Source:      <adapter> — access checked
 Task names:  <pattern, e.g. {key}-{number}-{slug}>

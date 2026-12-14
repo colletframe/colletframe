@@ -1,10 +1,12 @@
 import type { WorkspaceConfig } from './config.js';
 import { CONFIG_FILE } from './constants.js';
 import { ColletError } from './errors.js';
-import type { GeneratedFile, Release, Skill, Workflow } from './model.js';
+import type { GeneratedFile, Release, Skill, Workflow, WorkflowStage } from './model.js';
 
 /** Where `sync` puts the chain of each installed workflow, for the skills that follow it. */
 export const WORKFLOWS_DIR = '.colletframe/workflows';
+/** Where `sync` puts the onboarding steps of the installed workflows, composed into one list. */
+export const ONBOARDING_FILE = '.colletframe/onboarding.json';
 /** Where `sync` puts the third-party files of the installed workflows: one copy per workspace. */
 export const VENDOR_DIR = '.colletframe/vendor';
 
@@ -53,11 +55,39 @@ export function checkWorkflow(release: Release, workflow: Workflow): string[] {
   const available = new Set([...release.skills, ...resolveWorkflows(release, [workflow.name]).flatMap((w) => w.skills)].map((s) => s.id));
   const problems: string[] = [];
   if (workflow.stages.length === 0) problems.push(`workflow "${workflow.name}" has no stages`);
+  for (const step of workflow.onboarding ?? []) {
+    if (!available.has(step.skill)) problems.push(`workflow "${workflow.name}": onboarding skill "${step.skill}" is not shipped`);
+    if (step.done.trim() === '') problems.push(`workflow "${workflow.name}": onboarding step "${step.skill}" does not say when it is done`);
+  }
   for (const stage of workflow.stages) {
     if (!available.has(stage.skill)) problems.push(`workflow "${workflow.name}": stage skill "${stage.skill}" is not shipped`);
     if (stage.done.trim() === '') problems.push(`workflow "${workflow.name}": stage "${stage.skill}" does not say when it is done`);
   }
   return problems;
+}
+
+/** One onboarding step of the workspace: the skill, when it is done, and the installed workflows that need it. */
+export interface OnboardingStep extends WorkflowStage {
+  workflows: string[];
+}
+
+/**
+ * The onboarding steps of the installed workflows as one list: each workflow's steps in its order, a step
+ * that several workflows need once, in the first place it appears, with the done condition given there.
+ */
+export function composeOnboarding(release: Release, config: WorkspaceConfig): OnboardingStep[] {
+  const steps: OnboardingStep[] = [];
+  for (const workflow of resolveWorkflows(release, config.workflows ?? [])) {
+    for (const step of workflow.onboarding ?? []) {
+      const known = steps.find((s) => s.skill === step.skill);
+      if (known) {
+        if (!known.workflows.includes(workflow.name)) known.workflows.push(workflow.name);
+      } else {
+        steps.push({ skill: step.skill, done: step.done, workflows: [workflow.name] });
+      }
+    }
+  }
+  return steps;
 }
 
 /**
@@ -75,9 +105,10 @@ export function workflowFiles(release: Release, config: WorkspaceConfig): Genera
         package: workflow.package,
         ...(workflow.extends ? { extends: workflow.extends } : {}),
         stages: workflow.stages,
+        ...(workflow.onboarding ? { onboarding: workflow.onboarding } : {}),
       },
       null,
       2,
     )}\n`,
-  })), ...vendor];
+  })), ...(workflows.length > 0 ? [{ path: ONBOARDING_FILE, content: `${JSON.stringify({ steps: composeOnboarding(release, config) }, null, 2)}\n` }] : []), ...vendor];
 }

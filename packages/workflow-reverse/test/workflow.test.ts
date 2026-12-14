@@ -1,4 +1,4 @@
-import { AGENT_MARKER, checkTargets, checkWorkflow, DELEGATED_AGENTS, expandAgents, installedSkills, resolveWorkflows, renderInstructions, type Release } from '@colletframe/core';
+import { AGENT_MARKER, checkTargets, checkWorkflow, composeOnboarding, DELEGATED_AGENTS, expandAgents, installedSkills, resolveWorkflows, renderInstructions, type Release } from '@colletframe/core';
 import { loadSkills } from '@colletframe/skills';
 import { featureWorkflow } from '@colletframe/workflow-feature';
 import { mkdtempSync, writeFileSync } from 'node:fs';
@@ -50,6 +50,16 @@ describe('reverse workflow package', () => {
   it('ships its stage skills and reverse.guide, and nothing the base or feature already has', () => {
     expect(reverse.skills.map((s) => s.id).sort()).toEqual(['gap-analysis', 'reverse', 'reverse.guide']);
     expect(() => installedSkills(release, { configVersion: 1, agents: [], workflows: ['reverse'], channel: 'beta', updates: { check: false } })).not.toThrow();
+  });
+});
+
+describe('onboarding of the code workflows', () => {
+  it('feature and reverse declare today\'s chain, so a code workspace onboards as before', () => {
+    const chain = ['target.add', 'conventions.setup', 'knowledge.setup', 'tasks.setup', 'models.setup'];
+    expect(feature.onboarding?.map((s) => s.skill)).toEqual(chain);
+    expect(reverse.onboarding).toEqual(feature.onboarding);
+    expect(composeOnboarding(release, { configVersion: 1, agents: [], workflows: ['reverse'], channel: 'beta', updates: { check: false } }).map((s) => s.skill)).toEqual(chain);
+    expect(checkWorkflow(release, feature)).toEqual([]);
   });
 });
 

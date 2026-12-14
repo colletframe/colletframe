@@ -5,7 +5,7 @@ import { readConfig, writeConfig } from '../src/config.js';
 import { writeText as write } from '../src/fs-utils.js';
 import { migrations } from '../src/migrations/index.js';
 import type { Workflow } from '../src/model.js';
-import { checkWorkflow, installedSkills, resolveWorkflows, workflowFiles } from '../src/workflows.js';
+import { checkWorkflow, composeOnboarding, installedSkills, resolveWorkflows, workflowFiles } from '../src/workflows.js';
 import { initWorkspace, syncWorkspace } from '../src/workspace.js';
 import { read, release, skill, tempDir } from './helpers.js';
 
@@ -41,7 +41,7 @@ describe('workflow packages', () => {
     const config = { configVersion: 1, agents: ['test-agent'], workflows: ['migration'], channel: 'beta' as const, updates: { check: false } };
     expect(installedSkills(v1, config).map((s) => s.id)).toEqual(['task.new', 'task.done', 'plan', 'reverse']);
     expect(installedSkills(v1, { ...config, workflows: [] }).map((s) => s.id)).toEqual(['task.new', 'task.done']);
-    expect(workflowFiles(v1, config).map((f) => f.path)).toEqual(['.colletframe/workflows/feature.json', '.colletframe/workflows/migration.json', '.colletframe/vendor/lib.min.js']);
+    expect(workflowFiles(v1, config).map((f) => f.path)).toEqual(['.colletframe/workflows/feature.json', '.colletframe/workflows/migration.json', '.colletframe/onboarding.json', '.colletframe/vendor/lib.min.js']);
     expect(JSON.parse(workflowFiles(v1, config)[1]!.content)).toMatchObject({ workflow: 'migration', extends: 'feature', stages: migration.stages });
   });
 
@@ -71,8 +71,66 @@ describe('workflow packages', () => {
 
     writeConfig(root, { ...readConfig(root), workflows: [] });
     const report = syncWorkspace(root, v1);
-    expect(report.deleted).toEqual(['.agent/plan.md', '.colletframe/vendor/lib.min.js', '.colletframe/workflows/feature.json']);
+    expect(report.deleted).toEqual(['.agent/plan.md', '.colletframe/onboarding.json', '.colletframe/vendor/lib.min.js', '.colletframe/workflows/feature.json']);
     expect(() => initWorkspace(tempDir(), v1, { agents: ['test-agent'], channel: 'beta', workflows: ['nope'] })).toThrow(/Unknown workflow/);
+  });
+});
+
+describe('onboarding composed from workflow packages', () => {
+  const code = [
+    { skill: 'target.add', done: 'targets connected' },
+    { skill: 'conventions.setup', done: 'conventions bound' },
+    { skill: 'knowledge.setup', done: 'source connected' },
+  ];
+  const base = [skill('task.new', 'New.'), skill('task.done', 'Done.'), skill('target.add', 'Add.'), skill('conventions.setup', 'Conv.'), skill('knowledge.setup', 'Know.')];
+  const withCode: Workflow = { ...feature, onboarding: code };
+  const media: Workflow = {
+    name: 'media',
+    package: '@colletframe/workflow-media',
+    stages: [{ skill: 'task.new', done: 'requirements exist' }, { skill: 'cut', done: 'cut' }, { skill: 'task.done', done: 'archived' }],
+    onboarding: [
+      { skill: 'media.tools', done: 'tools checked' },
+      { skill: 'knowledge.setup', done: 'source connected, said again' },
+    ],
+    skills: [skill('cut', 'Cut it.'), skill('media.tools', 'Install tools.')],
+  };
+  const r = { ...release('0.1.0', base), workflows: [withCode, media] };
+  const config = (workflows: string[]) => ({ configVersion: 1, agents: ['test-agent'], workflows, channel: 'beta' as const, updates: { check: false } });
+
+  it('runs a code workflow\'s steps as it declares them', () => {
+    expect(composeOnboarding(r, config(['feature']))).toEqual(code.map((s) => ({ ...s, workflows: ['feature'] })));
+  });
+
+  it('runs a package\'s own step only when that workflow is installed, and leaves out what no installed workflow needs', () => {
+    const steps = composeOnboarding(r, config(['media']));
+    expect(steps.map((s) => s.skill)).toEqual(['media.tools', 'knowledge.setup']);
+    expect(steps.map((s) => s.skill)).not.toContain('conventions.setup');
+  });
+
+  it('runs a step two workflows need once, in its first place, with its first done condition', () => {
+    const steps = composeOnboarding(r, config(['feature', 'media']));
+    expect(steps.map((s) => s.skill)).toEqual(['target.add', 'conventions.setup', 'knowledge.setup', 'media.tools']);
+    expect(steps.find((s) => s.skill === 'knowledge.setup')).toEqual({ skill: 'knowledge.setup', done: 'source connected', workflows: ['feature', 'media'] });
+  });
+
+  it('is written by sync and changes with workflow add', () => {
+    const root = tempDir();
+    initWorkspace(root, r, { agents: ['test-agent'], channel: 'beta', workflows: ['feature'] });
+    const file = () => JSON.parse(read(join(root, '.colletframe/onboarding.json'))).steps.map((s: { skill: string }) => s.skill);
+    expect(file()).toEqual(['target.add', 'conventions.setup', 'knowledge.setup']);
+    writeConfig(root, { ...readConfig(root), workflows: ['feature', 'media'] });
+    syncWorkspace(root, r);
+    expect(file()).toEqual(['target.add', 'conventions.setup', 'knowledge.setup', 'media.tools']);
+    expect(JSON.parse(read(join(root, '.colletframe/workflows/media.json'))).onboarding).toEqual(media.onboarding);
+  });
+
+  it('checks that every onboarding step has a shipped skill and a done condition', () => {
+    expect(checkWorkflow(r, media)).toEqual([]);
+    const broken = { ...media, onboarding: [{ skill: 'media.voice', done: ' ' }] };
+    expect(checkWorkflow({ ...r, workflows: [withCode, broken] }, broken)).toEqual([
+      'workflow "media": onboarding skill "media.voice" is not shipped',
+      'workflow "media": onboarding step "media.voice" does not say when it is done',
+    ]);
   });
 });
 
