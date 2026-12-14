@@ -104,3 +104,18 @@ describe('video targets in target.add', () => {
     expect(text).toMatch(/has no demo target/);
   });
 });
+
+describe('task.navigate with stages before task.new', () => {
+  const text = () => loadSkills().find((s) => s.id === 'task.navigate')!.body;
+
+  it('counts them done for a task that has a folder, so a fresh video task names video.plan next', () => {
+    expect(text()).toMatch(/For a task that has a folder they are done: start checking at `task\.new`/);
+    expect(text()).toMatch(/When a `done` condition names a check command.*run it: the stage is done when it passes/);
+  });
+
+  it('names task.new for an approved request with no task, and video.director with no request', () => {
+    expect(text()).toMatch(/`Status: approved` whose video has no task in `tasks\/active\/` or `tasks\/archive\/` is ready — next is `task\.new`/);
+    expect(text()).toMatch(/with no request, next is `video\.director`/);
+    expect(text()).toMatch(/under `Not started`/);
+  });
+});

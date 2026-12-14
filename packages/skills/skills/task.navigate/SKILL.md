@@ -23,6 +23,11 @@ The stage of a task is never stored. It is read from the task folder against the
    - pull requests — the targets in the manifest have a `pullRequest`.
 4. **Repeating stages.** A stage marked `repeats` may come back after it was done. When later stages are done but new review comments exist on a pull request of the task (read them as the hosting tool in the git policy allows), the task is back at that stage.
 5. **The last stage** of a task in `tasks/active/` is never done: `task.done` is what moves it to `tasks/archive/`.
+6. **Stages before `task.new`** work before a task exists, such as `video.director` in the `video` workflow. For a task that has a folder they are done: start checking at `task.new`. When a `done` condition names a check command, such as `node .colletframe/vendor/video-check.mjs <task> <stage>`, run it: the stage is done when it passes.
+
+## Before a task exists
+
+If an installed workflow has stages before `task.new`, look at what they keep in the workspace. For `video`: a request in `wiki/content-plan.md` with `Status: approved` whose video has no task in `tasks/active/` or `tasks/archive/` is ready — next is `task.new` from that request's section; a request that is only `requested` waits for the person; with no request, next is `video.director`. Show these in the overview of all tasks, under `Not started`.
 
 ## For one task
 
@@ -47,5 +52,7 @@ When no task is named, go through every folder in `tasks/active/` and show one t
 | Task | Workflow | Stage | Next step | Waiting for the human |
 |---|---|---|---|---|
 | `<id>` | `<workflow>` | `<stage>` (`<n>/<total>`) | `<skill>` | `<short note, or —>` |
+
+Below it, under `Not started`, list what the stages before `task.new` have ready (see "Before a task exists"), for example `Install — approved request, next: task.new`.
 
 Offer to show the details of any task.
