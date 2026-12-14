@@ -33,7 +33,8 @@ A target's map section and its entry in the targets file are always written in t
    - `infra` — infrastructure, deployment and CI configuration;
    - `docs` — documentation;
    - `tool` — a CLI, a developer tool or a library used by developers;
-   - `brand` — a brand or design-assets repository;
+   - `brand` — a brand or design-assets repository. When it is the designer's target of a video workspace, it holds at least `BRAND.md` (the brand rules), `kit/VERSION` (the kit version), `kit/` (the static parts), `videos/<task-id>/` (the answers to design briefs) and `reviews/<task-id>.md` (the designer's reviews of renders). Video tasks only read it; only the designer writes it;
+   - `video` — the studio of a video workspace: the recording container and its setup scripts, the scene project, the scene code of each video, the shared motion library, takes, music with its licences and timelines. The video agent writes it by plan steps. A video workspace has no demo target: what a video films is set up inside the recording container. The product a video is about is not a target either: it is the source of truth (`knowledge.setup`);
    - `other` — anything that fits none of the above.
 
    From a parent folder, show all the proposals as one table (id, kind, what it holds) and let the human correct any row. Ask whether anything else belongs to the product. Go on only after the human approves.

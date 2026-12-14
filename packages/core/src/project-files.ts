@@ -9,7 +9,9 @@ import type { Problem } from './model.js';
  * them; it only tells the agent what is wrong so the right skill can fix it.
  */
 
-export const TARGET_KINDS = ['frontend', 'backend', 'microservice', 'mobile', 'infra', 'docs', 'tool', 'brand', 'other'] as const;
+export const TARGET_KINDS = ['frontend', 'backend', 'microservice', 'mobile', 'infra', 'docs', 'tool', 'brand', 'video', 'other'] as const;
+/** What a `brand` target holds at least when video tasks build from it; the rest of `kit/` is laid out as the designer likes. */
+export const DESIGN_KIT_FILES = ['BRAND.md', 'kit/VERSION'] as const;
 export const GIT_LEVELS = ['allow', 'ask', 'never'] as const;
 export const KNOWLEDGE_ADAPTERS = ['atlassian-mcp', 'local-wiki', 'manual'] as const;
 export const TASK_ID_PLACEHOLDERS = ['key', 'number', 'slug', 'date'] as const;
@@ -215,6 +217,40 @@ export function checkProductMap(root: string): Problem[] {
         code: 'CF_PRODUCT_MAP_INVALID',
         message: `${PRODUCT_MAP_FILE}, section "${section.id}": "Kind:" must be one of ${TARGET_KINDS.join(', ')}`,
         hint: fix,
+      });
+    }
+  }
+  return problems;
+}
+
+/**
+ * A workspace with a `video` target builds from the designer's `brand` targets: each must hold `BRAND.md` and `kit/VERSION`,
+ * the minimum the video stages rely on. Video tasks only read a brand target, so the designer has to add what is missing.
+ */
+export function checkDesignKit(root: string): Problem[] {
+  const sections = readProductMap(root);
+  if (sections === undefined || !sections.some((s) => s.kind === 'video')) return [];
+  const targetsText = readText(resolveIn(root, TARGETS_FILE));
+  if (targetsText === undefined) return [];
+  let targets: Target[];
+  try {
+    const value: unknown = JSON.parse(targetsText);
+    if (!isObject(value) || !Array.isArray(value.targets)) return [];
+    targets = value.targets.filter((t): t is Target => isObject(t) && typeof t.id === 'string' && typeof t.path === 'string');
+  } catch {
+    return [];
+  }
+  const problems: Problem[] = [];
+  for (const section of sections.filter((s) => s.kind === 'brand')) {
+    const target = targets.find((t) => t.id === section.id);
+    if (!target || !existsSync(targetPath(root, target))) continue;
+    const missing = DESIGN_KIT_FILES.filter((file) => !existsSync(resolve(targetPath(root, target), file)));
+    if (missing.length > 0) {
+      problems.push({
+        severity: 'warning',
+        code: 'CF_DESIGN_KIT_INCOMPLETE',
+        message: `The design target "${section.id}" lacks ${missing.join(' and ')}: video tasks build from it`,
+        hint: 'Ask the designer to add them: BRAND.md holds the brand rules, kit/VERSION the kit version. Video tasks only read the design target.',
       });
     }
   }

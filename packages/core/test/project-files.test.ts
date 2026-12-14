@@ -2,7 +2,7 @@ import { existsSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { migrations } from '../src/migrations/index.js';
-import { checkGitPolicy, checkKnowledge, checkProductMap, checkRules, checkTargets, checkTasks, readProductMap } from '../src/project-files.js';
+import { checkDesignKit, checkGitPolicy, checkKnowledge, checkProductMap, checkRules, checkTargets, checkTasks, readProductMap } from '../src/project-files.js';
 import { writeText as write } from '../src/fs-utils.js';
 import { read, tempDir } from './helpers.js';
 
@@ -98,6 +98,40 @@ describe('product map', () => {
     expect(checkProductMap(root)).toEqual([]);
     targets(root, []);
     expect(checkProductMap(root)).toEqual([]);
+  });
+});
+
+describe('video targets', () => {
+  const MAP = 'collet.kb/knowledge/targets.md';
+  const setup = (withVideo: boolean) => {
+    const root = tempDir();
+    const design = join(root, 'design');
+    mkdirSync(design, { recursive: true });
+    write(join(root, 'colletframe.targets.json'), JSON.stringify({ targetsVersion: 1, targets: [{ id: 'studio', path: root.replace(/\\/g, '/') }, { id: 'design', path: design.replace(/\\/g, '/') }] }));
+    write(join(root, MAP), `# Product map\n\n## studio\nKind: ${withVideo ? 'video' : 'tool'}\nHolds: The recording container and scenes.\nLinks: takes the kit from \`design\`.\n\n## design\nKind: brand\nHolds: The designer's kit.\nLinks:\n`);
+    return { root, design };
+  };
+
+  it('connects a video and a brand target with their map sections', () => {
+    const { root } = setup(true);
+    expect(readProductMap(root)).toEqual([{ id: 'studio', kind: 'video' }, { id: 'design', kind: 'brand' }]);
+    expect(checkProductMap(root)).toEqual([]);
+    expect(checkTargets(root).filter((p) => p.severity === 'error')).toEqual([]);
+  });
+
+  it('warn when the design target lacks BRAND.md or kit/VERSION, and stay silent when both exist', () => {
+    const { root, design } = setup(true);
+    expect(checkDesignKit(root).map((p) => [p.code, p.message])).toEqual([
+      ['CF_DESIGN_KIT_INCOMPLETE', 'The design target "design" lacks BRAND.md and kit/VERSION: video tasks build from it'],
+    ]);
+    write(join(design, 'BRAND.md'), '# Brand\n');
+    expect(checkDesignKit(root)[0]!.message).toMatch(/lacks kit\/VERSION:/);
+    write(join(design, 'kit/VERSION'), '1\n');
+    expect(checkDesignKit(root)).toEqual([]);
+  });
+
+  it('leave a brand target alone in a workspace without a video target', () => {
+    expect(checkDesignKit(setup(false).root)).toEqual([]);
   });
 });
 
