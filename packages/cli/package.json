@@ -42,6 +42,7 @@
     "@colletframe/workflow-feature": "0.1.0-beta.5",
     "@colletframe/driver-cursor": "0.1.0-beta.5",
     "@colletframe/workflow-reverse": "0.1.0-beta.5",
+    "@colletframe/workflow-video": "0.1.0-beta.5",
     "@colletframe/driver-copilot": "0.1.0-beta.5"
   }
 }

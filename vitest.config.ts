@@ -13,6 +13,7 @@ export default defineConfig({
       '@colletframe/driver-copilot': src('driver-copilot'),
       '@colletframe/workflow-feature': src('workflow-feature'),
       '@colletframe/workflow-reverse': src('workflow-reverse'),
+      '@colletframe/workflow-video': src('workflow-video'),
     },
   },
   test: {

@@ -1,0 +1,27 @@
+{
+  "workflow": "video",
+  "roles": [
+    { "id": "designer", "title": "designer", "does": "answers the design brief from the design kit and reviews the render" },
+    { "id": "product-expert", "title": "product expert", "does": "answers questions about the facts of a video" }
+  ],
+  "onboarding": [
+    { "skill": "target.add", "done": "`colletframe.targets.json` lists the studio target (kind `video`) and the design target (kind `brand`), both pass their checks, and both have their sections in the product map `collet.kb/knowledge/targets.md`" },
+    { "skill": "knowledge.setup", "done": "`colletframe.knowledge.json` exists and this developer's access to the source works" },
+    { "skill": "tasks.setup", "done": "`colletframe.tasks.json` exists" },
+    { "skill": "models.setup", "done": "`colletframe.models.json` exists" },
+    { "skill": "roles.setup", "done": "every role in `.colletframe/roles.json` has an adapter in `colletframe.json`, or the human chose the default `person`" }
+  ],
+  "stages": [
+    { "skill": "task.new", "done": "requirements/requirements.feature exists and has no @open scenario" },
+    { "skill": "video.plan", "done": "plan/scope.md passes `node .colletframe/vendor/video-check.mjs <task> video.plan`: every scene has footage or a design need" },
+    { "skill": "video.plan-review", "done": "plan-review/review.md passes its check: every finding has a decision" },
+    { "skill": "video.design-brief", "done": "design/brief.md passes its check: every work item is answered and the kit version is recorded" },
+    { "skill": "video.record", "done": "record/takes.md passes its check: every planned take is recorded or dropped with a reason, with the kit version, or nothing new is needed" },
+    { "skill": "video.script", "done": "script.md passes its check: every factual line has a source" },
+    { "skill": "video.fact-check", "done": "fact-check.md passes its check: every fact is confirmed or rewritten and the person signed, or no new line is said" },
+    { "skill": "video.implement", "done": "implement/build.md passes its check: every step is done, the kit version is recorded and the release files passed the engine checks" },
+    { "skill": "video.review-fix", "done": "the last review-fix/notes-<n>.md passes its check: every note is answered, the checks were rerun after the last fix and the person accepted the video", "repeats": true },
+    { "skill": "video.docs", "done": "docs/upload.md passes its check and every file it lists is in release/" },
+    { "skill": "task.done", "done": "the task folder is in tasks/archive/" }
+  ]
+}

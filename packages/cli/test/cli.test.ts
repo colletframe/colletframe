@@ -108,6 +108,7 @@ describe('main', () => {
     expect(JSON.parse(t.out.pop()!)).toMatchObject({ installed: ['feature'], available: [
         { name: 'feature', package: '@colletframe/workflow-feature', installed: true },
         { name: 'reverse', package: '@colletframe/workflow-reverse', installed: false },
+        { name: 'video', package: '@colletframe/workflow-video', installed: false },
       ],
     });
     expect(await main(['workflow', 'add', 'bugfix', '--json'], t.io)).toBe(1);

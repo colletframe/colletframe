@@ -37,6 +37,8 @@ The developer may also edit the file by hand; `npx @colletframe/cli doctor` chec
 | `docs.diagrams` | docs | reads the task's artifacts and diffs and writes the diagrams | `balanced` |
 | `reverse.scan` | reverse (`reverse` package) | reads the legacy code in the scope of the task and describes its behaviour as `@L` scenarios with code references | `balanced` |
 | `reverse.check` | reverse (`reverse` package) | walks the relevant legacy code independently and maps every place to the `@L` scenarios that cover it | `deep` |
+| `video-plan-review.review` | video.plan-review (`video` package) | the independent review of a video plan: secrecy, brand, voice limits, format | `balanced` |
+| `video-implement.step` | video.implement (`video` package) | does one build step of a video in the studio target | `balanced` |
 
 An agent missing from the file uses its default tier. Agents of a workflow package the workspace does not install (`workflows` in `colletframe.json`) may be left out. The main agent keeps everything that needs the human: questions, confirmations and decisions.
 
@@ -85,7 +87,9 @@ You are the ColletFrame delegated agent `<agent id>`. You <what it does>. Do onl
     "update-kb.write": "balanced",
     "docs.diagrams": "balanced",
     "reverse.scan": "balanced",
-    "reverse.check": "deep"
+    "reverse.check": "deep",
+    "video-plan-review.review": "balanced",
+    "video-implement.step": "balanced"
   }
 }
 ```

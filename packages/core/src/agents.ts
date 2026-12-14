@@ -38,6 +38,13 @@ export const DELEGATED_AGENTS: readonly DelegatedAgent[] = [
     does: 'walks the relevant legacy code independently and maps every place to the @L scenarios that cover it',
     defaultTier: 'deep',
   },
+  {
+    id: 'video-plan-review.review',
+    stage: 'video.plan-review',
+    does: 'the independent review of a video plan: secrecy, brand, voice limits, format',
+    defaultTier: 'balanced',
+  },
+  { id: 'video-implement.step', stage: 'video.implement', does: 'does one build step of a video in the studio target', defaultTier: 'balanced' },
 ];
 
 /** `{{agent <id>}}` in a skill marks a place that hands work to a delegated agent. */
