@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { parseArgs } from '../src/args.js';
@@ -73,6 +74,27 @@ describe('main', () => {
     const t = io(dir);
     expect(await main(['init', '--json'], t.io)).toBe(0);
     expect(JSON.parse(t.out.pop()!)).toMatchObject({ agents: ['claude-code'], written: expect.arrayContaining(['CLAUDE.md', '.claude/skills/colletframe/SKILL.md', '.claude/skills/colletframe-onboarding/SKILL.md']) });
+    expect(await main(['doctor', '--json'], t.io)).toBe(0);
+    expect(JSON.parse(t.out.pop()!)).toMatchObject({ ok: true });
+  });
+
+  it('works in a folder without git, and the same after git init', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'colletframe-nogit-'));
+    const inside = spawnSync('git', ['rev-parse', '--is-inside-work-tree'], { cwd: dir, encoding: 'utf8' });
+    expect(inside.status).not.toBe(0);
+    const t = io(dir);
+    expect(await main(['init', '--json'], t.io)).toBe(0);
+    t.out.pop();
+    expect(existsSync(join(dir, '.git'))).toBe(false);
+    expect(await main(['doctor', '--json'], t.io)).toBe(0);
+    const report = JSON.parse(t.out.pop()!);
+    expect(report.ok).toBe(true);
+    expect(JSON.stringify(report.problems)).not.toMatch(/\bgit repository\b|not a git/i);
+    expect(readFileSync(join(dir, 'CLAUDE.md'), 'utf8')).toContain('A workspace may have no git.');
+
+    expect(spawnSync('git', ['init', '-q'], { cwd: dir }).status).toBe(0);
+    expect(await main(['sync', '--json'], t.io)).toBe(0);
+    t.out.pop();
     expect(await main(['doctor', '--json'], t.io)).toBe(0);
     expect(JSON.parse(t.out.pop()!)).toMatchObject({ ok: true });
   });

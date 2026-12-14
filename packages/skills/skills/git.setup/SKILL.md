@@ -9,6 +9,8 @@ tier: fast
 
 What you may do in git on this developer's behalf is their own choice. It is stored in `colletframe.git.json` in the workspace root — per developer and in `.gitignore`, like the targets file. The file also holds the branch, commit and pull request preferences.
 
+**A workspace without git.** If the action is in the workspace and the workspace folder is not a git repository (`git rev-parse --is-inside-work-tree` fails there), there is nothing to agree: ask nothing, record nothing, skip the action and say so in one line, for example "No git in this workspace: not committed." A target that is a git repository of its own is asked about as usual. Once the workspace runs `git init`, it is a git workspace like any other.
+
 Do not ask everything at once. Ask only about the action the work has reached now, together with the preferences it needs, then record the answer and go on.
 
 ## Levels

@@ -50,3 +50,20 @@ describe('targets and the product map', () => {
     expect(text).toMatch(/Record the confirmed targets in the manifest/);
   });
 });
+
+describe('a workspace without git', () => {
+  const body = (id: string) => loadSkills().find((s) => s.id === id)!.body;
+
+  it('onboarding asks about git only when the folder is not a repository, once', () => {
+    const text = body('onboarding');
+    expect(text).toMatch(/0\. \*\*Git in the workspace\.\*\* If the workspace folder is a git repository .* say nothing and go on\. If it is not, ask once/);
+    expect(text).toMatch(/With a yes, run `git init`/);
+    expect(text).toMatch(/In a workspace without git, leave out the "To commit" line/);
+  });
+
+  it('git.setup asks nothing and skips the action in a workspace without git, but not in its git targets', () => {
+    const text = body('git.setup');
+    expect(text).toMatch(/\*\*A workspace without git\.\*\* .* there is nothing to agree: ask nothing, record nothing, skip the action and say so in one line/);
+    expect(text).toMatch(/A target that is a git repository of its own is asked about as usual/);
+  });
+});
