@@ -15,7 +15,7 @@ const repo = join(dirname(fileURLToPath(import.meta.url)), '..');
 const work = join(repo, '.e2e');
 const releases = join(work, 'releases');
 const workspace = join(work, 'workspace');
-const PACKAGES = ['core', 'skills', 'driver-claude-code', 'driver-cursor', 'driver-copilot', 'workflow-feature', 'workflow-reverse', 'cli'];
+const PACKAGES = ['core', 'skills', 'driver-claude-code', 'driver-cursor', 'driver-copilot', 'workflow-feature', 'workflow-reverse', 'workflow-video', 'cli'];
 
 const env = {
   ...process.env,
@@ -45,6 +45,7 @@ function makeRelease(version, customize) {
     cpSync(join(from, 'dist'), join(to, 'dist'), { recursive: true });
     if (existsSync(join(from, 'skills'))) cpSync(join(from, 'skills'), join(to, 'skills'), { recursive: true });
     if (existsSync(join(from, 'brand'))) cpSync(join(from, 'brand'), join(to, 'brand'), { recursive: true });
+    if (existsSync(join(from, 'vendor'))) cpSync(join(from, 'vendor'), join(to, 'vendor'), { recursive: true });
     if (existsSync(join(from, 'workflow.json'))) cpSync(join(from, 'workflow.json'), join(to, 'workflow.json'));
     const pkg = JSON.parse(readFileSync(join(from, 'package.json'), 'utf8'));
     pkg.version = version;

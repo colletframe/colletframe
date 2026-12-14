@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { join, relative } from 'node:path';
-import { parseFrontmatter, toPosix, type ModelTier, type Skill, type SkillFile, type Workflow, type WorkflowStage } from '@colletframe/core';
+import { parseFrontmatter, toPosix, type ModelTier, type Skill, type SkillFile, type Workflow, type WorkflowRole, type WorkflowStage } from '@colletframe/core';
 
 const TIERS: readonly ModelTier[] = ['fast', 'balanced', 'deep'];
 
@@ -62,7 +62,7 @@ export function loadSkills(dir: string = skillsDir): Skill[] {
  */
 export function loadWorkflow(packageDir: string, packageName: string): Workflow {
   const path = join(packageDir, 'workflow.json');
-  const data = JSON.parse(readFileSync(path, 'utf8')) as { workflow?: unknown; extends?: unknown; stages?: unknown; onboarding?: unknown };
+  const data = JSON.parse(readFileSync(path, 'utf8')) as { workflow?: unknown; extends?: unknown; stages?: unknown; onboarding?: unknown; roles?: unknown };
   if (typeof data.workflow !== 'string' || !/^[a-z][a-z0-9-]*$/.test(data.workflow)) {
     throw new Error(`${path}: "workflow" must be a lowercase name`);
   }
@@ -75,6 +75,10 @@ export function loadWorkflow(packageDir: string, packageName: string): Workflow 
   if (onboarding === null || (onboarding && !onboarding.every((s) => typeof s?.skill === 'string' && typeof s.done === 'string'))) {
     throw new Error(`${path}: "onboarding" must list { "skill", "done" } in order`);
   }
+  const roles = data.roles === undefined ? undefined : Array.isArray(data.roles) ? (data.roles as WorkflowRole[]) : null;
+  if (roles === null || (roles && !roles.every((r) => typeof r?.id === 'string' && /^[a-z0-9.-]+$/.test(r.id) && typeof r.title === 'string' && typeof r.does === 'string'))) {
+    throw new Error(`${path}: "roles" must list { "id", "title", "does" }, ids in lowercase`);
+  }
   const skillsPath = join(packageDir, 'skills');
   return {
     name: data.workflow,
@@ -82,6 +86,7 @@ export function loadWorkflow(packageDir: string, packageName: string): Workflow 
     ...(data.extends ? { extends: data.extends } : {}),
     stages: stages.map((s) => ({ skill: s.skill, done: s.done, ...(s.repeats ? { repeats: true } : {}) })),
     ...(onboarding ? { onboarding: onboarding.map((s) => ({ skill: s.skill, done: s.done })) } : {}),
+    ...(roles ? { roles: roles.map((r) => ({ id: r.id, title: r.title, does: r.does })) } : {}),
     skills: existsSync(skillsPath) ? loadSkills(skillsPath) : [],
   };
 }
