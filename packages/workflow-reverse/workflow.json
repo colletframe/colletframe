@@ -1,6 +1,28 @@
 {
   "workflow": "reverse",
   "extends": "feature",
+  "onboarding": [
+    {
+      "skill": "target.add",
+      "done": "`colletframe.targets.json` exists and lists at least one target that passes its checks, and every target has its section in the product map `collet.kb/knowledge/targets.md`"
+    },
+    {
+      "skill": "conventions.setup",
+      "done": "every target has a `conventions` field whose set exists in `conventions/`, or the human chose to leave a target without one"
+    },
+    {
+      "skill": "knowledge.setup",
+      "done": "`colletframe.knowledge.json` exists and this developer's access to the source works"
+    },
+    {
+      "skill": "tasks.setup",
+      "done": "`colletframe.tasks.json` exists"
+    },
+    {
+      "skill": "models.setup",
+      "done": "`colletframe.models.json` exists"
+    }
+  ],
   "stages": [
     {
       "skill": "task.new",

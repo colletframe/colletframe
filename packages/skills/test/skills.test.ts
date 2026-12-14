@@ -56,7 +56,7 @@ describe('a workspace without git', () => {
 
   it('onboarding asks about git only when the folder is not a repository, once', () => {
     const text = body('onboarding');
-    expect(text).toMatch(/0\. \*\*Git in the workspace\.\*\* If the workspace folder is a git repository .* say nothing and go on\. If it is not, ask once/);
+    expect(text).toMatch(/1\. \*\*Git in the workspace\.\*\* If the workspace folder is a git repository .* say nothing and go on\. If it is not, ask once/);
     expect(text).toMatch(/With a yes, run `git init`/);
     expect(text).toMatch(/In a workspace without git, leave out the "To commit" line/);
   });
@@ -65,5 +65,16 @@ describe('a workspace without git', () => {
     const text = body('git.setup');
     expect(text).toMatch(/\*\*A workspace without git\.\*\* .* there is nothing to agree: ask nothing, record nothing, skip the action and say so in one line/);
     expect(text).toMatch(/A target that is a git repository of its own is asked about as usual/);
+  });
+});
+
+describe('onboarding composed from workflow packages', () => {
+  it('runs the steps of .colletframe/onboarding.json, each only while its done condition does not hold, then the map and doctor', () => {
+    const text = loadSkills().find((s) => s.id === 'onboarding')!.body;
+    expect(text).toMatch(/Read `\.colletframe\/onboarding\.json` and take its steps in order\. For each: if its `done` condition already holds, say so in one line and go on/);
+    expect(text).toMatch(/Never run a setup skill the list does not name/);
+    expect(text).toMatch(/running it again does only the new workflow's missing steps/);
+    expect(text.indexOf('**The workflows\' steps.**')).toBeLessThan(text.indexOf('**Product map**'));
+    expect(text.indexOf('**Product map**')).toBeLessThan(text.indexOf('**Check**'));
   });
 });

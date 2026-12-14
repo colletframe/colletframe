@@ -91,6 +91,11 @@ export interface Workflow {
   /** A workflow this one builds on: its skills are installed too. */
   extends?: string;
   stages: WorkflowStage[];
+  /**
+   * The setup steps this workflow needs, in order, each with its done condition: base skills such as
+   * `target.add` or skills of the package. Onboarding runs the union of the installed workflows' lists.
+   */
+  onboarding?: WorkflowStage[];
   skills: Skill[];
   /**
    * Third-party files the stage skills need, e.g. a library a generated page loads. One copy per workspace,
