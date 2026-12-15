@@ -99,6 +99,18 @@ describe('main', () => {
     expect(JSON.parse(t.out.pop()!)).toMatchObject({ ok: true });
   });
 
+  it('offers to commit only in a workspace that has git', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'colletframe-nogit-'));
+    const t = io(dir);
+    expect(await main(['init'], t.io)).toBe(0);
+    expect(t.out.join('\n')).not.toMatch(/commit/i);
+    expect(await main(['workflow', 'add', 'video'], t.io)).toBe(0);
+    expect(t.out.join('\n')).not.toMatch(/commit/i);
+    expect(spawnSync('git', ['init', '-q'], { cwd: dir }).status).toBe(0);
+    expect(await main(['workflow', 'remove', 'video'], t.io)).toBe(0);
+    expect(t.out.at(-1)).toMatch(/Commit the change on a branch and open a pull request.$/);
+  });
+
   it('installs the feature workflow by default and changes workflows with the workflow command', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'colletframe-main-'));
     const t = io(dir);

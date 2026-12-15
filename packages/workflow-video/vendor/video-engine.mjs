@@ -307,7 +307,11 @@ function run(cmd, args, options = {}) {
 
 function ffmpeg(args) {
   const result = run(ffmpegBin(), ['-hide_banner', ...args]);
-  if (result.status !== 0) throw new Error(`ffmpeg failed:\n${result.stderr.split('\n').slice(-8).join('\n')}`);
+  if (result.status !== 0) {
+    const lines = result.stderr.split('\n');
+    const errors = lines.filter((l) => /error|invalid|unknown|no such|not found|unrecognized/i.test(l));
+    throw new Error(`ffmpeg failed:\n${(errors.length > 0 ? errors : lines.slice(-8)).join('\n')}`);
+  }
   return result.stderr;
 }
 
@@ -335,7 +339,10 @@ export function loudnessCheck({ integrated, peak }, { target = -16, tolerance = 
   return problems;
 }
 
-/** The ffmpeg filter graph that lays the voice lines at their offsets, ducks the music under speech and levels to −16 LUFS. */
+/**
+ * The ffmpeg filter graph that lays the voice lines at their offsets, ducks the music under speech and levels to −16 LUFS.
+ * The sound is padded with silence, so the video keeps its length: the timeline's tail after the last line stays.
+ */
 export function muxGraph(offsets, { music = false, musicDb = -20, duck = true } = {}) {
   const parts = offsets.lines.map(({ at, cut }, i) => {
     const ms = Math.round(at * 1000);
@@ -344,13 +351,13 @@ export function muxGraph(offsets, { music = false, musicDb = -20, duck = true } 
   const voices = offsets.lines.map((_, i) => `[v${i}]`).join('');
   parts.push(`${voices}amix=inputs=${offsets.lines.length}:normalize=0[voice]`);
   if (!music) {
-    parts.push('[voice]loudnorm=I=-16:TP=-1.5:LRA=11[aout]');
+    parts.push('[voice]loudnorm=I=-16:TP=-1.5:LRA=11,apad[aout]');
     return parts.join(';');
   }
   parts.push('[voice]asplit=2[vo][key]');
   parts.push(`[2:a]aloop=loop=-1:size=2e9,volume=${musicDb}dB[bed]`);
   parts.push(duck ? '[bed][key]sidechaincompress=threshold=0.02:ratio=8:attack=20:release=400[ducked]' : '[bed]anull[ducked]');
-  parts.push('[vo][ducked]amix=inputs=2:duration=first:normalize=0,loudnorm=I=-16:TP=-1.5:LRA=11[aout]');
+  parts.push('[vo][ducked]amix=inputs=2:duration=first:normalize=0,loudnorm=I=-16:TP=-1.5:LRA=11,apad[aout]');
   return parts.join(';');
 }
 
@@ -438,12 +445,34 @@ export function speak(lines, out, { lang = 'en', profile = voiceProfile(), draft
   return target.replace(/\.wav$/, '') + '_polished.wav';
 }
 
+/** The version line of the ffmpeg in use, with the build year: `{ version, year }`, or false when there is none. */
+function ffmpegVersion() {
+  const result = spawnSync(ffmpegBin(), ['-version'], { encoding: 'utf8' });
+  if (result.error || result.status !== 0) return false;
+  return parseFfmpegVersion(result.stdout);
+}
+
+/** `ffmpeg version 6.1.1 Copyright (c) 2000-2023` → `{ version: '6.1.1', year: 2023 }`; git builds are named N-… */
+export function parseFfmpegVersion(text) {
+  const line = text.split(/\r?\n/)[0] ?? '';
+  return { version: line.match(/ffmpeg version (\S+)/)?.[1] ?? 'unknown', year: Number(line.match(/\(c\) \d{4}-(\d{4})/)?.[1] ?? 0) };
+}
+
+/** ffmpeg 4.4 (2021) or later: amix with `normalize`, which the mix needs. */
+export function ffmpegRecent({ version, year }) {
+  const m = version.match(/^n?(\d+)\.(\d+)/);
+  if (m) return Number(m[1]) > 4 || (Number(m[1]) === 4 && Number(m[2]) >= 4);
+  return year >= 2021;
+}
+
 /** One line per tool: `✓` working, `✗` missing with what to do. `state` is what `probeTools` found. */
 export function toolsReport(state) {
   const lines = [];
   const line = (ok, text) => lines.push(`${ok ? '✓' : '✗'} ${text}`);
   line(state.node >= 20, `node ${state.node >= 20 ? `${state.node}` : `${state.node}: version 20 or later is needed`}`);
-  line(state.ffmpeg, state.ffmpeg ? 'ffmpeg' : 'ffmpeg: not found — install it, or set FFMPEG to its path');
+  if (!state.ffmpeg) line(false, 'ffmpeg: not found — install it, or set FFMPEG to its path');
+  else if (!ffmpegRecent(state.ffmpeg)) line(false, `ffmpeg ${state.ffmpeg.version}: older than 4.4, the mix needs a newer one — install a current ffmpeg, or set FFMPEG to its path`);
+  else line(true, `ffmpeg ${state.ffmpeg.version}`);
   line(state.docker, state.docker ? 'docker' : 'docker: not running — install Docker and start it');
   if (state.docker) {
     line(state.engineImage, state.engineImage ? 'engine image' : 'engine image: not built — video-engine.mjs image');
@@ -464,7 +493,7 @@ function probeTools() {
     const result = spawnSync(cmd, args, { encoding: 'utf8' });
     return !result.error && result.status === 0;
   };
-  const state = { node: Number(process.versions.node.split('.')[0]), ffmpeg: ok(ffmpegBin(), ['-version']), docker: ok('docker', ['info']) };
+  const state = { node: Number(process.versions.node.split('.')[0]), ffmpeg: ffmpegVersion(), docker: ok('docker', ['info']) };
   state.engineImage = state.docker && ok('docker', ['image', 'inspect', IMAGE]);
   state.voiceImage = state.docker && ok('docker', ['image', 'inspect', VOICE_IMAGE]);
   if (state.voiceImage) {
