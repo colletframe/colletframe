@@ -13,7 +13,7 @@ export const packageDir = fileURLToPath(new URL('../', import.meta.url));
 export function videoWorkflow(): Workflow {
   return {
     ...loadWorkflow(packageDir, '@colletframe/workflow-video'),
-    vendor: ['video-check.mjs', 'video-engine.mjs', 'video-engine-container.mjs', 'video-engine.Dockerfile'].map((path) => ({
+    vendor: ['video-check.mjs', 'video-engine.mjs', 'video-engine-container.mjs', 'video-engine.Dockerfile', 'video-voice.py', 'video-voice.Dockerfile'].map((path) => ({
       path,
       content: readFileSync(new URL(`../vendor/${path}`, import.meta.url), 'utf8'),
     })),

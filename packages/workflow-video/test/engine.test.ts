@@ -52,7 +52,7 @@ function voice(lengths: number[], rate = 1000, pause = 0.4): number[] {
 
 describe('video engine: shipped as vendor files', () => {
   it('ships the engine, its container and the checker to .colletframe/vendor/', () => {
-    expect(videoWorkflow().vendor!.map((v) => v.path)).toEqual(['video-check.mjs', 'video-engine.mjs', 'video-engine-container.mjs', 'video-engine.Dockerfile']);
+    expect(videoWorkflow().vendor!.map((v) => v.path)).toEqual(['video-check.mjs', 'video-engine.mjs', 'video-engine-container.mjs', 'video-engine.Dockerfile', 'video-voice.py', 'video-voice.Dockerfile']);
     const dockerfile = readFileSync(join(packageDir, 'vendor/video-engine.Dockerfile'), 'utf8');
     for (const tool of ['chromium', 'ffmpeg', 'vhs', 'ttyd', 'agg', 'tmux', 'asciinema', 'faster-whisper', 'playwright-core']) expect(dockerfile).toContain(tool);
     expect(dockerfile).not.toMatch(/remotion/i);
@@ -162,6 +162,45 @@ describe('video engine: mux and frame sheet', () => {
   it('tiles frames in a grid', () => {
     expect(e.sheetLayout(4, 2)).toBe('0_0|w0_0|0_h0|w0_h0');
     expect(e.sheetLayout(3, 3)).toBe('0_0|w0_0|w0+w1_0');
+  });
+});
+
+describe('video engine: onboarding tools and voice', () => {
+  it('checks every tool with one line each and says what to do', () => {
+    const all = { node: 20, ffmpeg: true, docker: true, engineImage: true, voiceImage: true, models: { voice: true, asr: true }, gpu: false };
+    const ok = e.toolsReport(all);
+    expect(ok.ok).toBe(true);
+    expect(ok.lines.at(-1)).toMatch(/on the CPU: slower/);
+    const missing = e.toolsReport({ ...all, ffmpeg: false, models: { voice: false, asr: true } });
+    expect(missing.ok).toBe(false);
+    expect(missing.lines).toContain('✗ ffmpeg: not found — install it, or set FFMPEG to its path');
+    expect(missing.lines).toContain('✗ voice model (ResembleAI/chatterbox): not downloaded — video-engine.mjs models shows its size');
+    expect(e.toolsReport({ node: 18, ffmpeg: true, docker: false }).lines).toEqual(['✗ node 18: version 20 or later is needed', '✓ ffmpeg', '✗ docker: not running — install Docker and start it']);
+  });
+
+  it('pins the voice model and counts only the files it uses', () => {
+    const [voiceModel, asrModel] = e.MODELS;
+    expect(voiceModel.repo).toBe('ResembleAI/chatterbox');
+    const siblings = [{ rfilename: 't3_mtl23ls_v2.safetensors', size: 2e9 }, { rfilename: 't3_cfg.safetensors', size: 1e9 }, { rfilename: 's3gen.pt', size: 1e9 }];
+    expect(e.gb(e.modelSize(voiceModel, siblings))).toBe('3.0 GB');
+    expect(e.modelSize(asrModel, siblings)).toBe(4e9);
+    const dockerfile = readFileSync(join(packageDir, 'vendor/video-voice.Dockerfile'), 'utf8');
+    expect(dockerfile).toContain('chatterbox-tts==0.1.7');
+    expect(readFileSync(join(packageDir, 'vendor/video-voice.py'), 'utf8')).toContain('t3_mtl23ls_v2.safetensors');
+  });
+
+  it('takes the voice profile from colletframe.voice.json, the default without one', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'cf-voice-'));
+    expect(e.voiceProfile(dir)).toBe('default');
+    writeFileSync(join(dir, 'colletframe.voice.json'), JSON.stringify({ voiceVersion: 1, profile: 'C:/voices/me' }));
+    expect(e.voiceProfile(dir)).toBe('C:/voices/me');
+    rmSync(dir, { recursive: true, force: true });
+  });
+
+  it('renders the smoke scene with the same project setup as the fixture', () => {
+    const fixtureMeta = JSON.parse(readFileSync(join(packageDir, 'test/fixtures/scene-project/src/project.meta'), 'utf8'));
+    expect(JSON.parse(e.SMOKE_SCENE['src/project.meta'])).toEqual(fixtureMeta);
+    expect(JSON.parse(e.SMOKE_SCENE['package.json']).dependencies).toEqual(JSON.parse(readFileSync(join(packageDir, 'test/fixtures/scene-project/package.json'), 'utf8')).dependencies);
   });
 });
 
