@@ -156,6 +156,7 @@ describe('video engine: mux and frame sheet', () => {
     expect(graph).toContain('adelay=3000|3000[v1]');
     expect(graph).toContain('sidechaincompress');
     expect(graph).toContain('loudnorm=I=-16');
+    expect(graph.endsWith(',apad[aout]')).toBe(true);
     expect(e.muxGraph({ lines: [{ at: 0, cut: [0, 1] }] })).not.toContain('sidechaincompress');
   });
 
@@ -167,7 +168,7 @@ describe('video engine: mux and frame sheet', () => {
 
 describe('video engine: onboarding tools and voice', () => {
   it('checks every tool with one line each and says what to do', () => {
-    const all = { node: 20, ffmpeg: true, docker: true, engineImage: true, voiceImage: true, models: { voice: true, asr: true }, gpu: false };
+    const all = { node: 20, ffmpeg: { version: '6.1.1', year: 2023 }, docker: true, engineImage: true, voiceImage: true, models: { voice: true, asr: true }, gpu: false };
     const ok = e.toolsReport(all);
     expect(ok.ok).toBe(true);
     expect(ok.lines.at(-1)).toMatch(/on the CPU: slower/);
@@ -175,7 +176,11 @@ describe('video engine: onboarding tools and voice', () => {
     expect(missing.ok).toBe(false);
     expect(missing.lines).toContain('✗ ffmpeg: not found — install it, or set FFMPEG to its path');
     expect(missing.lines).toContain('✗ voice model (ResembleAI/chatterbox): not downloaded — video-engine.mjs models shows its size');
-    expect(e.toolsReport({ node: 18, ffmpeg: true, docker: false }).lines).toEqual(['✗ node 18: version 20 or later is needed', '✓ ffmpeg', '✗ docker: not running — install Docker and start it']);
+    expect(e.toolsReport({ node: 18, ffmpeg: { version: '6.1.1', year: 2023 }, docker: false }).lines).toEqual(['✗ node 18: version 20 or later is needed', '✓ ffmpeg 6.1.1', '✗ docker: not running — install Docker and start it']);
+    const old = e.parseFfmpegVersion('ffmpeg version N-92722-gf22fcd4483 Copyright (c) 2000-2018 the FFmpeg developers');
+    expect(e.toolsReport({ ...all, ffmpeg: old }).lines).toContain('✗ ffmpeg N-92722-gf22fcd4483: older than 4.4, the mix needs a newer one — install a current ffmpeg, or set FFMPEG to its path');
+    expect(e.ffmpegRecent(e.parseFfmpegVersion('ffmpeg version 4.4.2 Copyright (c) 2000-2021'))).toBe(true);
+    expect(e.ffmpegRecent(e.parseFfmpegVersion('ffmpeg version 4.3.1 Copyright (c) 2000-2020'))).toBe(false);
   });
 
   it('pins the voice model and counts only the files it uses', () => {

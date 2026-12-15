@@ -1,4 +1,5 @@
-import { resolve } from 'node:path';
+import { existsSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
 import {
   CHANNELS,
   ColletError,
@@ -30,6 +31,19 @@ import {
 import { flagBool, flagString, type ParsedArgs } from './args.js';
 import { runVersion } from './launcher.js';
 import { banner, plain, type Paint } from './brand.js';
+
+/** Whether the folder is inside a git repository: a workspace may have no git, and then nothing offers to commit. */
+export function inGitRepository(dir: string): boolean {
+  for (let at = resolve(dir); ; at = dirname(at)) {
+    if (existsSync(join(at, '.git'))) return true;
+    if (dirname(at) === at) return false;
+  }
+}
+
+/** The closing hint after a change to the workspace's framework files: commit it, only when there is git. */
+function commitHint(root: string, text: string): string[] {
+  return inGitRepository(root) ? ['', text] : [];
+}
 
 export interface Io {
   cwd: string;
@@ -98,7 +112,7 @@ export function initCommand(args: ParsedArgs, io: Io, release: Release): Command
       `${paint('success', 'Created')} a ColletFrame workspace in ${root}.`,
       ...syncLines(report, paint),
       '',
-      `${paint('accent', 'Next:')} commit the workspace, then open your agent here and ask it to set up ColletFrame.`,
+      `${paint('accent', 'Next:')} ${inGitRepository(root) ? 'commit the workspace, then open' : 'open'} your agent here and ask it to set up ColletFrame.`,
     ],
   };
 }
@@ -225,7 +239,7 @@ export async function updateCommand(args: ParsedArgs, io: Io, release: Release):
   return {
     exitCode: 0,
     data: { applied: true, plan },
-    text: [...planText, '', `Updated to ${target}. Commit the changes on a branch and open a pull request.`],
+    text: [...planText, '', `Updated to ${target}.${inGitRepository(root) ? ' Commit the changes on a branch and open a pull request.' : ''}`],
   };
 }
 
@@ -263,7 +277,7 @@ export function workflowCommand(args: ParsedArgs, io: Io, release: Release): Com
   return {
     exitCode: 0,
     data: { workflows: next, ...report },
-    text: [`Workflows: ${next.join(', ') || 'none'}.`, ...syncLines(report), '', 'Commit the change on a branch and open a pull request.'],
+    text: [`Workflows: ${next.join(', ') || 'none'}.`, ...syncLines(report), ...commitHint(root, 'Commit the change on a branch and open a pull request.')],
   };
 }
 
@@ -290,7 +304,7 @@ export function agentCommand(args: ParsedArgs, io: Io, release: Release): Comman
   return {
     exitCode: 0,
     data: report,
-    text: [`Agent: ${id} (was ${report.from.join(', ') || 'none'}).`, ...syncLines(report), '', 'Commit the change on a branch and open a pull request.'],
+    text: [`Agent: ${id} (was ${report.from.join(', ') || 'none'}).`, ...syncLines(report), ...commitHint(root, 'Commit the change on a branch and open a pull request.')],
   };
 }
 
