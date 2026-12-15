@@ -227,3 +227,29 @@ describe.runIf(process.env.COLLETFRAME_DOCKER === '1')('video engine: render in 
     expect(existsSync(join(dir, 'heard.txt'))).toBe(true);
   }, 900_000);
 });
+
+// Runs the voice container's tail check on synthetic audio: set COLLETFRAME_DOCKER=1 and build the voice image.
+const voiceImage = process.env.COLLETFRAME_DOCKER === '1' && spawnSync('docker', ['image', 'inspect', 'colletframe-video-voice'], { stdio: 'ignore' }).status === 0;
+describe.runIf(voiceImage)('video voice: the tail after a line', () => {
+  /** Tone bursts [start, end] in seconds, silence between them, at 24 kHz. */
+  const bursts = (spans: [number, number][], seconds: number) =>
+    Array.from({ length: Math.round(seconds * 24000) }, (_, i) => (spans.some(([a, b]) => i / 24000 >= a && i / 24000 < b) ? 0.5 * Math.sin((2 * Math.PI * 220 * i) / 24000) : 0));
+  const cut = (samples: number[], end: number) => {
+    const dir = mkdtempSync(join(tmpdir(), 'cf-tail-'));
+    writeFileSync(join(dir, 'line.wav'), wav(samples, 24000, 16));
+    const run = spawnSync('docker', ['run', '--rm', '-v', `${dir}:/w`, 'colletframe-video-voice', 'tail', '/w/line.wav', String(end)], { encoding: 'utf8' });
+    expect(run.status, run.stderr).toBe(0);
+    return JSON.parse(run.stdout.trim().split('\n').at(-1)!).cut;
+  };
+
+  it('finds sound the model ran on into after the last word, and cuts just after the line', () => {
+    const at = cut(bursts([[0, 1.6], [2.1, 2.5]], 2.6), 1.6);
+    expect(at).toBeGreaterThan(1.6);
+    expect(at).toBeLessThan(1.8);
+  }, 120_000);
+
+  it('leaves a line that ends cleanly, and a short click after it, alone', () => {
+    expect(cut(bursts([[0, 1.6]], 2.6), 1.6)).toBeNull();
+    expect(cut(bursts([[0, 1.6], [2.2, 2.24]], 2.6), 1.6)).toBeNull();
+  }, 120_000);
+});
