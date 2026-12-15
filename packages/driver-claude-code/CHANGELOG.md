@@ -1,5 +1,20 @@
 # @colletframe/driver-claude-code
 
+## 0.1.0-beta.6
+
+### Patch Changes
+
+- e6ea2f9: Point the package homepage to the ColletFrame site.
+- Updated dependencies [5bd03e6]
+- Updated dependencies [f0de5b9]
+- Updated dependencies [8a972fe]
+- Updated dependencies [5773de9]
+- Updated dependencies [e6ea2f9]
+- Updated dependencies [893dd06]
+- Updated dependencies [b867c61]
+- Updated dependencies [31cd0c3]
+  - @colletframe/core@0.1.0-beta.6
+
 ## 0.1.0-beta.5
 
 ### Patch Changes

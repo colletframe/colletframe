@@ -1,6 +1,6 @@
 {
   "name": "@colletframe/workflow-video",
-  "version": "0.1.0-beta.5",
+  "version": "0.1.0-beta.6",
   "description": "ColletFrame video workflow: one task is one video, from the request to a reviewed upload package. Plans, briefs the designer, records real takes, checks facts with the person, builds and reviews the video.",
   "license": "Apache-2.0",
   "type": "module",
@@ -36,7 +36,7 @@
     "provenance": true
   },
   "dependencies": {
-    "@colletframe/core": "0.1.0-beta.5",
-    "@colletframe/skills": "0.1.0-beta.5"
+    "@colletframe/core": "0.1.0-beta.6",
+    "@colletframe/skills": "0.1.0-beta.6"
   }
 }

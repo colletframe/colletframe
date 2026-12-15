@@ -1,5 +1,25 @@
 # @colletframe/workflow-feature
 
+## 0.1.0-beta.6
+
+### Minor Changes
+
+- 8a972fe: Onboarding is composed from the installed workflow packages. A package declares its setup steps in `workflow.json` (`onboarding`: `{ "skill", "done" }` in order, base skills or its own); `sync` writes their union to `.colletframe/onboarding.json`, a step several workflows need once and a step no installed workflow needs not at all. The `onboarding` skill runs those steps, each only while its done condition does not hold, then the product map check and `doctor`, so running it again after `workflow add` does only what is missing. `feature` and `reverse` declare today's chain — targets, conventions, source of truth, task names, models — so a code workspace onboards exactly as before.
+
+### Patch Changes
+
+- e6ea2f9: Point the package homepage to the ColletFrame site.
+- Updated dependencies [5bd03e6]
+- Updated dependencies [f0de5b9]
+- Updated dependencies [8a972fe]
+- Updated dependencies [5773de9]
+- Updated dependencies [e6ea2f9]
+- Updated dependencies [893dd06]
+- Updated dependencies [b867c61]
+- Updated dependencies [31cd0c3]
+  - @colletframe/core@0.1.0-beta.6
+  - @colletframe/skills@0.1.0-beta.6
+
 ## 0.1.0-beta.5
 
 ### Patch Changes

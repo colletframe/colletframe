@@ -1,5 +1,35 @@
 # @colletframe/core
 
+## 0.1.0-beta.6
+
+### Minor Changes
+
+- 5bd03e6: The design brief and the render review. `video.design-brief` writes `design/brief.md` from a fixed template and the person approves it before anything is made. Each missing scene need gets a work item with its own context package. A subagent (`video.design-brief.make`, tier `balanced`) makes an item only from the existing kit, and its draft goes to `design/drafts/<item>/` in the task folder; an item that needs a new brand element goes to the designer. The designer approves each item (approved, fix, or I'll make it myself) and places it in the design target; the person does this when there is no separate designer. No video stage writes the design target. An addendum covers what the takes or the script need later, and `video.implement` refuses to start while any scene is not covered. `video.review-fix` asks the designer for a render review from a template, and every note gets a reply. `task.navigate` now handles stages that run before a task exists: an approved request with no task is ready for `task.new`.
+- f0de5b9: A workspace may have no git. In a folder that is not a git repository, `init` and `doctor` work as usual, onboarding asks once whether git is wanted (a yes runs `git init`), and without it every git step for the workspace — commit offers, `git.setup`, branches, pull requests — is skipped with a one-line note. A git workspace is asked nothing new, targets keep their own git, and a workspace that runs `git init` later works as any git workspace.
+- 8a972fe: Onboarding is composed from the installed workflow packages. A package declares its setup steps in `workflow.json` (`onboarding`: `{ "skill", "done" }` in order, base skills or its own); `sync` writes their union to `.colletframe/onboarding.json`, a step several workflows need once and a step no installed workflow needs not at all. The `onboarding` skill runs those steps, each only while its done condition does not hold, then the product map check and `doctor`, so running it again after `workflow add` does only what is missing. `feature` and `reverse` declare today's chain — targets, conventions, source of truth, task names, models — so a code workspace onboards exactly as before.
+- 5773de9: Roles and adapters. A workflow package can declare roles — someone other than the person driving the task whom a stage asks, such as a designer or a product expert — in `workflow.json` (`roles`), and its skills ask a role with `{{role <id>}}`, never naming how it is reached. `colletframe.json` names an adapter per role under `roles`: `person` (the default; the question is written into the task folder and the human passes it on), `subagent` (an agent definition answers in the same turn) or `session` (a named neighbour session, Claude Code only; the task history shows "waiting for <role>" and the stage resumes when the answer arrives). The new base skill `roles.setup` asks for the adapters and writes the subagent definitions; `sync` lists the installed roles in `.colletframe/roles.json`; `doctor` warns about a role no installed workflow declares and about `session` outside Claude Code. Every answer is recorded with who gave it, and an agent's answer is never a sign-off.
+- 893dd06: Video targets. A new target kind `video` is the studio of a video workspace: the recording container and its scripts, the scene project and code, the shared motion library, takes, music and timelines. The designer's work stays a `brand` target, which video tasks only read; `target.add` describes its minimum (`BRAND.md`, `kit/VERSION`, `kit/`, `videos/<task-id>/`, `reviews/<task-id>.md`). `doctor` warns with `CF_DESIGN_KIT_INCOMPLETE` when a workspace with a `video` target has a `brand` target without `BRAND.md` or `kit/VERSION`, and stays silent when both exist. There is no demo target: what a video films is set up inside the recording container.
+- b867c61: A workflow package can ship more than one workflow. In `workflow.json`:
+  - `brings` lists the workflows installed together with this one;
+  - `partOf` marks a workflow that comes with another and is never installed on its own.
+  
+  `workflow add` refuses such a workflow and names the one to install. `workflow list` shows it as "comes with".
+  
+  `@colletframe/workflow-video` now brings the `voice` workflow. It runs once per voice:
+  - `voice.source` records with a guide, or takes given recordings the person has the right to use. It refuses a bad reference with the reason (sample rate, length, clipping, level, noise).
+  - `voice.clean`.
+  - `voice.clone` measures how similar the test lines sound to the reference.
+  - `voice.pronunciation` keeps a dictionary of respellings and stresses.
+  - `voice.settings` sets pace and expression and writes the voice's conventions in `voice.md`.
+  - `voice.approve` is the approval by ear.
+  
+  The profile lives in a personal folder named in `colletframe.voice.json`, never in the workspace or git. Videos use only an approved profile. New engine tools: `voice-inspect`, `voice-test`, `voice-check`, and `speak --draft`.
+- 31cd0c3: A new workflow package, `video` (`@colletframe/workflow-video`): one task is one video, from the request to a reviewed upload package. task.new → video.plan → video.plan-review → video.design-brief → video.record → video.script → video.fact-check → video.implement → video.review-fix ↻ → video.docs → task.done. It does not build on `feature`. Every stage's artifact is written from the template in its skill and checked with `node .colletframe/vendor/video-check.mjs <task folder> <stage>`. The package declares the roles `designer` and `product-expert` and its own onboarding steps. Only the person signs the facts and accepts the video: the checks refuse a sign-off by an agent. The design target is only read. A Short is the same workflow in 9:16, and a stage with nothing new to do says so. Install it with `init --workflow video` or `workflow add video`; it works with Claude Code, Cursor and GitHub Copilot. Workflow packages may now declare `roles` in `workflow.json`.
+
+### Patch Changes
+
+- e6ea2f9: Point the package homepage to the ColletFrame site.
+
 ## 0.1.0-beta.5
 
 ### Minor Changes
