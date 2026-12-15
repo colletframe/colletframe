@@ -57,11 +57,12 @@ def words(t):
 
 
 def clarity(text, heard):
-    """Share of the line's words that were heard as written."""
+    """Words heard as written, over the line's words or the words heard, whichever is more: a take that adds words
+    (the model running on past the line) scores as low as one that drops them."""
     import difflib
     a, b = words(text), words(heard)
     m = difflib.SequenceMatcher(a=a, b=b, autojunk=False)
-    return sum(bl.size for bl in m.get_matching_blocks()) / max(len(a), 1)
+    return sum(bl.size for bl in m.get_matching_blocks()) / max(len(a), len(b), 1)
 
 
 def end_rise(y, sr):

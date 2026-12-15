@@ -490,15 +490,26 @@ function renderProject(project, name = '', timeout = '1800') {
   docker(['run', '--rm', '-v', `${project}:/project`, '-e', `RENDER_TIMEOUT=${timeout}`, '-e', `RENDER_PROJECT=${name}`, IMAGE, 'render']);
 }
 
-/** Voices one test line and renders a short test scene; one line per part, naming what failed. */
-function smoke(out) {
+export const SMOKE_LINE = 'This is the voice of your videos.';
+
+/**
+ * Voices one test line, hears it back with speech recognition, and renders a short test scene;
+ * one line per part, naming what failed.
+ */
+async function smoke(out) {
   const problems = [];
   const dir = resolve(out);
   try {
-    const polished = speak(['This is the voice of your videos.'], join(dir, 'voice.wav'));
+    const polished = speak([SMOKE_LINE], join(dir, 'voice.wav'));
     const { samples } = readWav(readFileSync(polished));
     if (samples.length === 0) problems.push('voice: the test line is empty');
-    else console.log(`✓ voice: ${polished}`);
+    else {
+      const heard = join(dir, 'heard.txt');
+      await main(['asr', polished, heard]);
+      const { problems: said } = asrDiff(SMOKE_LINE, readFileSync(heard, 'utf8'));
+      if (said.length > 0) problems.push(...said.map((p) => `voice: ${p}`));
+      else console.log(`✓ voice: ${polished}, heard as written`);
+    }
   } catch (error) {
     problems.push(`voice: ${error.message}`);
   }
@@ -779,8 +790,9 @@ export function main(argv) {
       const [audio, out] = args;
       const dir = dirname(resolve(audio));
       const result = run('docker', ['run', '--rm', '-v', `${dir}:/work`, '-v', 'colletframe-video-models:/models', IMAGE, 'asr', `/work/${resolve(audio).slice(dir.length + 1)}`, lang]);
+      if (result.status !== 0) throw new Error(`speech recognition failed:\n${(result.stderr ?? '').trim().split('\n').slice(-6).join('\n')}`);
       writeFileSync(out, result.stdout);
-      return result.status;
+      return 0;
     }
     case 'render': {
       const timeout = option(args, '--timeout', '1800');

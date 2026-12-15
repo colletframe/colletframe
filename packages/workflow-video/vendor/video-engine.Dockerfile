@@ -21,5 +21,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 ENV HOME=/home/demo NODE_PATH=/usr/local/lib/node_modules CHROMIUM=/usr/bin/chromium HF_HOME=/models \
     NPM_CONFIG_UPDATE_NOTIFIER=false NPM_CONFIG_FUND=false VHS_NO_SANDBOX=true
 RUN mkdir -p /home/demo && printf '%s\n' "export PS1='\\[\\e[35m\\]❯\\[\\e[0m\\] '" 'cd ~' 'clear' > /etc/demo-prompt.sh
+# faster-whisper 1.1.1 imports requests without declaring it.
+RUN pip3 install --no-cache-dir --break-system-packages requests==2.32.3
 COPY video-engine-container.mjs /usr/local/lib/video-engine-container.mjs
 ENTRYPOINT ["node", "/usr/local/lib/video-engine-container.mjs"]
