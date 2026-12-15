@@ -62,11 +62,15 @@ export function loadSkills(dir: string = skillsDir): Skill[] {
  */
 export function loadWorkflow(packageDir: string, packageName: string): Workflow {
   const path = join(packageDir, 'workflow.json');
-  const data = JSON.parse(readFileSync(path, 'utf8')) as { workflow?: unknown; extends?: unknown; stages?: unknown; onboarding?: unknown; roles?: unknown };
+  const data = JSON.parse(readFileSync(path, 'utf8')) as { workflow?: unknown; extends?: unknown; brings?: unknown; partOf?: unknown; stages?: unknown; onboarding?: unknown; roles?: unknown };
   if (typeof data.workflow !== 'string' || !/^[a-z][a-z0-9-]*$/.test(data.workflow)) {
     throw new Error(`${path}: "workflow" must be a lowercase name`);
   }
   if (data.extends !== undefined && typeof data.extends !== 'string') throw new Error(`${path}: "extends" must be a workflow name`);
+  if (data.partOf !== undefined && typeof data.partOf !== 'string') throw new Error(`${path}: "partOf" must be a workflow name`);
+  if (data.brings !== undefined && !(Array.isArray(data.brings) && data.brings.every((b) => typeof b === 'string'))) {
+    throw new Error(`${path}: "brings" must list workflow names`);
+  }
   const stages = Array.isArray(data.stages) ? (data.stages as WorkflowStage[]) : undefined;
   if (!stages || !stages.every((s) => typeof s?.skill === 'string' && typeof s.done === 'string')) {
     throw new Error(`${path}: "stages" must list { "skill", "done" } in order`);
@@ -84,6 +88,8 @@ export function loadWorkflow(packageDir: string, packageName: string): Workflow 
     name: data.workflow,
     package: packageName,
     ...(data.extends ? { extends: data.extends } : {}),
+    ...(Array.isArray(data.brings) && data.brings.length > 0 ? { brings: data.brings as string[] } : {}),
+    ...(typeof data.partOf === 'string' ? { partOf: data.partOf } : {}),
     stages: stages.map((s) => ({ skill: s.skill, done: s.done, ...(s.repeats ? { repeats: true } : {}) })),
     ...(onboarding ? { onboarding: onboarding.map((s) => ({ skill: s.skill, done: s.done })) } : {}),
     ...(roles ? { roles: roles.map((r) => ({ id: r.id, title: r.title, does: r.does })) } : {}),

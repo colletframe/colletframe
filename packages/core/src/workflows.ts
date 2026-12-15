@@ -22,8 +22,23 @@ function find(release: Release, name: string, wanted: string): Workflow {
   return workflow;
 }
 
-/** The workflows a list of names installs: each one and every workflow it builds on, without repeats. */
+/**
+ * The workflows a list of names installs: each one, every workflow it builds on and every workflow it brings,
+ * without repeats. A workflow that is part of another is never named on its own.
+ */
 export function resolveWorkflows(release: Release, names: readonly string[]): Workflow[] {
+  for (const name of names) {
+    const { partOf } = find(release, name, `in ${CONFIG_FILE}`);
+    if (partOf) {
+      throw new ColletError('CF_UNKNOWN_WORKFLOW', `Workflow "${name}" comes with "${partOf}" and is not installed on its own`, {
+        hint: `Install ${partOf}: npx @colletframe/cli workflow add ${partOf}`,
+      });
+    }
+  }
+  return chain(release, names);
+}
+
+function chain(release: Release, names: readonly string[]): Workflow[] {
   const result: Workflow[] = [];
   const add = (name: string, wanted: string, seen: string[]) => {
     if (seen.includes(name)) {
@@ -31,7 +46,10 @@ export function resolveWorkflows(release: Release, names: readonly string[]): Wo
     }
     const workflow = find(release, name, wanted);
     if (workflow.extends) add(workflow.extends, `extended by ${name}`, [...seen, name]);
-    if (!result.includes(workflow)) result.push(workflow);
+    if (!result.includes(workflow)) {
+      result.push(workflow);
+      for (const brought of workflow.brings ?? []) add(brought, `brought by ${name}`, [...seen, name]);
+    }
   };
   for (const name of names) add(name, `in ${CONFIG_FILE}`, []);
   return result;
@@ -53,10 +71,10 @@ export function installedSkills(release: Release, config: WorkspaceConfig): Skil
 
 /** Problems of a workflow package itself: a stage whose skill neither it, what it builds on nor the base ships. */
 export function checkWorkflow(release: Release, workflow: Workflow): string[] {
-  const available = new Set([...release.skills, ...resolveWorkflows(release, [workflow.name]).flatMap((w) => w.skills)].map((s) => s.id));
+  const available = new Set([...release.skills, ...chain(release, [workflow.name]).flatMap((w) => w.skills)].map((s) => s.id));
   const problems: string[] = [];
   if (workflow.stages.length === 0) problems.push(`workflow "${workflow.name}" has no stages`);
-  const roles = resolveWorkflows(release, [workflow.name]).flatMap((w) => w.roles ?? []).map((r) => r.id);
+  const roles = chain(release, [workflow.name]).flatMap((w) => w.roles ?? []).map((r) => r.id);
   for (const skill of workflow.skills) {
     for (const [, id] of skill.body.matchAll(/\{\{role ([a-z0-9.-]+)\}\}/g)) {
       if (!roles.includes(id!)) problems.push(`workflow "${workflow.name}": skill "${skill.id}" asks the role "${id}", which it does not declare`);

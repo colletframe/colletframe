@@ -1,0 +1,30 @@
+{
+  "workflow": "voice",
+  "partOf": "video",
+  "stages": [
+    {
+      "skill": "voice.source",
+      "done": "the draft profile has a source recording the person has the right to use, and it passes `node .colletframe/vendor/video-engine.mjs voice-check voice.source`: sample rate, length, level, noise and clipping"
+    },
+    {
+      "skill": "voice.clean",
+      "done": "the draft profile's reference.wav passes `node .colletframe/vendor/video-engine.mjs voice-check voice.clean`"
+    },
+    {
+      "skill": "voice.clone",
+      "done": "test lines were voiced with the draft profile and their similarity to the reference passes `node .colletframe/vendor/video-engine.mjs voice-check voice.clone`"
+    },
+    {
+      "skill": "voice.pronunciation",
+      "done": "pronunciation.json of the draft profile holds the respellings the person heard and accepted, and passes `node .colletframe/vendor/video-engine.mjs voice-check voice.pronunciation`"
+    },
+    {
+      "skill": "voice.settings",
+      "done": "profile.json holds the settings and voice.md the voice's conventions, and they pass `node .colletframe/vendor/video-engine.mjs voice-check voice.settings`"
+    },
+    {
+      "skill": "voice.approve",
+      "done": "the person approved the voice by ear: profile.json records who and when, colletframe.voice.json names the profile, and `node .colletframe/vendor/video-engine.mjs voice-check voice.approve` passes"
+    }
+  ]
+}

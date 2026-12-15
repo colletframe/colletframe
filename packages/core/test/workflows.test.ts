@@ -45,6 +45,19 @@ describe('workflow packages', () => {
     expect(JSON.parse(workflowFiles(v1, config)[1]!.content)).toMatchObject({ workflow: 'migration', extends: 'feature', stages: migration.stages });
   });
 
+  it('install a workflow a package brings with another, and never on its own', () => {
+    const video: Workflow = { name: 'video', package: '@colletframe/workflow-video', brings: ['voice'], stages: [{ skill: 'task.new', done: 'requirements exist' }], skills: [] };
+    const voice: Workflow = { name: 'voice', package: '@colletframe/workflow-video', partOf: 'video', stages: [{ skill: 'voice.source', done: 'recorded' }], skills: [skill('voice.source', 'Record.')] };
+    const both = { ...v1, workflows: [feature, video, voice] };
+    expect(resolveWorkflows(both, ['video']).map((w) => w.name)).toEqual(['video', 'voice']);
+    expect(resolveWorkflows(both, ['feature', 'video']).map((w) => w.name)).toEqual(['feature', 'video', 'voice']);
+    expect(() => resolveWorkflows(both, ['voice'])).toThrow(/Workflow "voice" comes with "video" and is not installed on its own/);
+    expect(checkWorkflow(both, voice)).toEqual([]);
+    const config = { configVersion: 1, agents: ['test-agent'], workflows: ['video'], channel: 'beta' as const, updates: { check: false } };
+    expect(installedSkills(both, config).map((s) => s.id)).toContain('voice.source');
+    expect(workflowFiles(both, config).map((f) => f.path)).toContain('.colletframe/workflows/voice.json');
+  });
+
   it('refuse an unknown workflow and a workflow that builds on itself', () => {
     expect(() => resolveWorkflows(v1, ['bugfix'])).toThrow(/Unknown workflow "bugfix"/);
     const loop = { ...v1, workflows: [{ ...feature, extends: 'feature' }] };

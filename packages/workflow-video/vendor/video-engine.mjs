@@ -5,7 +5,7 @@
 // Every check prints one line per problem and exits with 1 when there is one.
 import { spawnSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { basename, dirname, join, resolve } from 'node:path';
+import { basename, dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -408,7 +408,8 @@ function hostGpu() {
 /** Runs the voice container with the models volume, on the GPU when the host has one. */
 function voice(args, mounts = [], options = {}) {
   const gpu = hostGpu() ? ['--gpus', 'all'] : [];
-  const result = run('docker', ['run', '--rm', ...gpu, '-v', `${MODELS_VOLUME}:/models`, ...mounts, VOICE_IMAGE, ...args], { stdio: options.capture ? 'pipe' : 'inherit' });
+  const env = (options.env ?? []).flatMap((e) => ['-e', e]);
+  const result = run('docker', ['run', '--rm', ...gpu, ...env, '-v', `${MODELS_VOLUME}:/models`, ...mounts, VOICE_IMAGE, ...args], { stdio: options.capture ? 'pipe' : 'inherit' });
   if (result.status !== 0) throw new Error(`the voice container failed (${args[0]})${result.stderr ? `:\n${result.stderr.split('\n').slice(-6).join('\n')}` : ''}`);
   return result.stdout;
 }
@@ -421,7 +422,7 @@ export function voiceProfile(root = process.cwd()) {
 }
 
 /** Voices the lines into `out` (raw) and `<out>_polished.wav`, with the voice of the profile. */
-export function speak(lines, out, { lang = 'en', profile = voiceProfile() } = {}) {
+export function speak(lines, out, { lang = 'en', profile = voiceProfile(), draft = false } = {}) {
   const target = resolve(out);
   const dir = dirname(target);
   mkdirSync(dir, { recursive: true });
@@ -433,7 +434,7 @@ export function speak(lines, out, { lang = 'en', profile = voiceProfile() } = {}
     mounts.push('-v', `${resolve(profile)}:/profile:ro`);
     args.push('/profile');
   }
-  voice(args, mounts);
+  voice(args, mounts, { env: draft ? ['VOICE_DRAFT=1'] : [] });
   return target.replace(/\.wav$/, '') + '_polished.wav';
 }
 
@@ -495,7 +496,7 @@ function smoke(out) {
   const dir = resolve(out);
   try {
     const polished = speak(['This is the voice of your videos.'], join(dir, 'voice.wav'));
-    const samples = readWav(readFileSync(polished));
+    const { samples } = readWav(readFileSync(polished));
     if (samples.length === 0) problems.push('voice: the test line is empty');
     else console.log(`✓ voice: ${polished}`);
   } catch (error) {
@@ -520,12 +521,144 @@ function smoke(out) {
   return report(problems, 'the smoke check passed');
 }
 
+// ---------------------------------------------------------------- the voice workflow
+
+/** Levels of a recording: rate, length, peak, speech and noise floor (dBFS over 50 ms frames), clipped samples. */
+export function inspectWav(samples, rate) {
+  const frame = Math.max(Math.round(0.05 * rate), 1);
+  const db = [];
+  for (let i = 0; i + frame <= samples.length; i += frame) {
+    let sum = 0;
+    for (let k = i; k < i + frame; k += 1) sum += samples[k] * samples[k];
+    db.push(20 * Math.log10(Math.sqrt(sum / frame) + 1e-12));
+  }
+  db.sort((a, b) => a - b);
+  const pct = (p) => (db.length ? db[Math.min(db.length - 1, Math.floor((p / 100) * db.length))] : -240);
+  let peak = 0;
+  let clipped = 0;
+  for (const x of samples) {
+    const a = Math.abs(x);
+    if (a > peak) peak = a;
+    if (a >= 0.999) clipped += 1;
+  }
+  return {
+    rate,
+    seconds: r3(samples.length / rate),
+    peakDb: Number((20 * Math.log10(peak + 1e-12)).toFixed(1)),
+    speechDb: Number(pct(90).toFixed(1)),
+    noiseDb: Number(pct(10).toFixed(1)),
+    clipped,
+  };
+}
+
+/** Why a recording cannot be a voice reference: one line each, empty when it can. */
+export function referenceProblems(info, { minRate = 32000, minSeconds = 10 } = {}) {
+  const problems = [];
+  if (info.rate < minRate) problems.push(`sample rate ${info.rate} Hz, below ${minRate}: record at 44.1 or 48 kHz with a proper microphone, not a Bluetooth headset (they record at 16 kHz or less)`);
+  if (info.seconds < minSeconds) problems.push(`only ${info.seconds} s: record at least ${minSeconds} s of speech`);
+  if (info.clipped > info.seconds * info.rate * 0.001) problems.push(`${info.clipped} clipped samples: lower the input gain and record again`);
+  if (info.speechDb < -35) problems.push(`speech at ${info.speechDb} dBFS is too quiet: move closer to the microphone or raise the gain`);
+  if (info.noiseDb > -50) problems.push(`noise floor at ${info.noiseDb} dBFS: record in a quieter room, with pauses between sentences`);
+  return problems;
+}
+
+/** Lines voiced to test a draft voice: everyday sentences, a question, numbers and a long one. */
+export const TEST_LINES = {
+  en: [
+    'Hello, and welcome. Today we will set up a project from scratch.',
+    'Open the terminal, run the command, and wait for it to finish.',
+    'Does it work? Yes: all twelve checks passed in under three seconds.',
+    'When the plan is ready, the agent does each step in order, and you confirm the work before it goes on.',
+  ],
+  ru: [
+    'Привет! Сегодня мы настроим проект с нуля.',
+    'Откройте терминал, запустите команду и дождитесь, пока она закончит.',
+    'Работает? Да: все двенадцать проверок прошли меньше чем за три секунды.',
+    'Когда план готов, агент выполняет шаги по порядку, а вы подтверждаете работу, прежде чем он пойдёт дальше.',
+  ],
+};
+
+export const MIN_SIMILARITY = 0.75;
+export const VOICE_STAGES = ['voice.source', 'voice.clean', 'voice.clone', 'voice.pronunciation', 'voice.settings', 'voice.approve'];
+
+/** The voice file of the workspace: `{ profile, draft? }`. */
+export function voiceFile(root) {
+  const file = join(root, 'colletframe.voice.json');
+  return existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : null;
+}
+
+const readJson = (path) => {
+  try {
+    return JSON.parse(readFileSync(path, 'utf8'));
+  } catch {
+    return null;
+  }
+};
+
+function recordingProblems(path, label) {
+  if (!existsSync(path)) return [`${label}: ${path} does not exist`];
+  const { samples, rate } = readWav(readFileSync(path));
+  return referenceProblems(inspectWav(samples, rate)).map((p) => `${label}: ${p}`);
+}
+
+/** The stage checks of the voice workflow, up to and including `stage`; one line per problem. */
+export function voiceCheck(root, stage) {
+  const upto = VOICE_STAGES.indexOf(stage);
+  if (upto === -1) return [`unknown voice stage "${stage}": one of ${VOICE_STAGES.join(', ')}`];
+  const file = voiceFile(root);
+  const dir = stage === 'voice.approve' ? file?.profile : file?.draft;
+  if (!file || !dir || dir === 'default') {
+    return [stage === 'voice.approve' ? 'colletframe.voice.json does not name the approved profile' : 'colletframe.voice.json has no "draft": voice.source starts the draft profile'];
+  }
+  const problems = [];
+  const inside = relative(resolve(root), resolve(dir));
+  if (!inside.startsWith('..') && !isAbsolute(inside)) problems.push(`the profile ${dir} is inside the workspace: voice recordings never enter the workspace or git; keep it in a personal folder`);
+  const ignore = existsSync(join(root, '.gitignore')) ? readFileSync(join(root, '.gitignore'), 'utf8') : '';
+  if (!/^\/?colletframe\.voice\.json\s*$/m.test(ignore)) problems.push('.gitignore does not list colletframe.voice.json');
+  const profile = readJson(join(dir, 'profile.json'));
+  const at = (name) => VOICE_STAGES.indexOf(name) <= upto;
+  if (!profile) return [...problems, `${join(dir, 'profile.json')} is missing or not JSON`];
+  if (at('voice.source')) {
+    if (!profile.name) problems.push('profile.json: no "name"');
+    if (!profile.lang) problems.push('profile.json: no "lang"');
+    if (!['recorded', 'given'].includes(profile.source?.kind)) problems.push('profile.json: "source.kind" must be "recorded" or "given"');
+    if (!profile.source?.rights) problems.push('profile.json: "source.rights" must say whose voice it is and that the person may use it');
+    problems.push(...recordingProblems(join(dir, 'source.wav'), 'source.wav'));
+  }
+  if (at('voice.clean')) problems.push(...recordingProblems(join(dir, 'reference.wav'), 'reference.wav'));
+  if (at('voice.clone')) {
+    const test = readJson(join(dir, 'test', 'similarity.json'));
+    if (!test) problems.push('test/similarity.json is missing: run voice-test');
+    else if (!(test.similarity >= MIN_SIMILARITY)) problems.push(`similarity ${test.similarity} to the reference, below ${MIN_SIMILARITY}: clean the reference again or record a better one`);
+  }
+  if (at('voice.pronunciation')) {
+    const words = readJson(join(dir, 'pronunciation.json'));
+    if (!words || typeof words !== 'object' || Array.isArray(words) || !Object.values(words).every((v) => typeof v === 'string')) {
+      problems.push('pronunciation.json must map each word to how it is said ({} when nothing needs a respelling)');
+    }
+  }
+  if (at('voice.settings')) {
+    const range = (key, lo, hi) => {
+      if (typeof profile[key] !== 'number' || profile[key] < lo || profile[key] > hi) problems.push(`profile.json: "${key}" must be a number from ${lo} to ${hi}`);
+    };
+    range('exaggeration', 0, 2);
+    range('cfgWeight', 0, 1);
+    range('temperature', 0.05, 2);
+    if (!existsSync(join(dir, 'voice.md')) || readFileSync(join(dir, 'voice.md'), 'utf8').trim() === '') problems.push('voice.md, the conventions of this voice, is missing');
+  }
+  if (at('voice.approve')) {
+    if (!profile.approved?.by || !profile.approved?.date) problems.push('profile.json: "approved" must record who approved the voice by ear and when');
+    if (file.draft) problems.push('colletframe.voice.json still has a "draft"');
+  }
+  return problems;
+}
+
 // ---------------------------------------------------------------- the command line
 
 const TOOLS = {
   'vo-check': ['<script.md> [--max-words 28]', 'text checks before voicing'],
   polish: ['<in.wav> <out.wav>', 'voice clean-up in the voice container: denoise, equaliser, level'],
-  speak: ['<script.md|lines.json> <out.wav> [--lang en]', 'voice the lines with the voice of colletframe.voice.json: writes <out> and <out>_polished.wav'],
+  speak: ['<script.md|lines.json> <out.wav> [--lang en] [--draft]', 'voice the lines with the voice of colletframe.voice.json (--draft: the draft of the voice workflow): writes <out> and <out>_polished.wav'],
   cuts: ['<voice.wav> <lines>', 'print the voice line cuts'],
   timeline: ['<timeline.json> <voice.wav> <out folder>', 'scene clock and voice offsets: writes times.json and voice_offsets.json'],
   mux: ['<video.mp4> <voice.wav> <voice_offsets.json> <out.mp4> [--music <file>]', 'voice at its offsets, music ducked, −16 LUFS'],
@@ -542,6 +675,9 @@ const TOOLS = {
   models: ['[--download]', 'the pinned models and their sizes; --download fetches the missing ones'],
   tools: ['', 'check every tool: one line each, ✓ working or ✗ with what to do'],
   smoke: ['<out folder>', 'voice a test line and render a test scene; names what failed'],
+  'voice-inspect': ['<recording.wav>', 'levels of a recording and why it cannot be a voice reference'],
+  'voice-test': ['', 'voice the test lines with the draft profile and measure their similarity to its reference'],
+  'voice-check': ['<stage>', 'check the draft voice profile up to a stage of the voice workflow'],
 };
 
 function usage() {
@@ -654,10 +790,12 @@ export function main(argv) {
     }
     case 'speak': {
       const lang = option(args, '--lang', 'en');
-      const [source, out] = args;
+      const draft = args.includes('--draft') ? voiceFile(process.cwd())?.draft : undefined;
+      if (args.includes('--draft') && !draft) throw new Error('colletframe.voice.json has no "draft": voice.source starts the draft profile');
+      const [source, out] = args.filter((a) => a !== '--draft');
       const lines = source.endsWith('.json') ? JSON.parse(readFileSync(source, 'utf8')) : scriptLines(readFileSync(source, 'utf8')).map((row) => row.line);
       if (lines.length === 0) throw new Error(`${source} has no lines to voice`);
-      speak(lines, out, { lang });
+      speak(lines, out, draft ? { lang, profile: draft, draft: true } : { lang });
       return 0;
     }
     case 'voice-image':
@@ -686,6 +824,27 @@ export function main(argv) {
       for (const l of lines) console.log(l);
       return ok ? 0 : 1;
     }
+    case 'voice-inspect': {
+      const { samples, rate } = readWav(readFileSync(args[0]));
+      const info = inspectWav(samples, rate);
+      console.log(`${info.rate} Hz, ${info.seconds} s, peak ${info.peakDb} dBFS, speech ${info.speechDb} dBFS, noise ${info.noiseDb} dBFS, ${info.clipped} clipped`);
+      return report(referenceProblems(info), 'it can be a voice reference');
+    }
+    case 'voice-test': {
+      const draft = voiceFile(process.cwd())?.draft;
+      if (!draft) throw new Error('colletframe.voice.json has no "draft": voice.source starts the draft profile');
+      const profile = readJson(join(draft, 'profile.json')) ?? {};
+      const lines = TEST_LINES[profile.lang] ?? TEST_LINES.en;
+      const test = join(draft, 'test');
+      const polished = speak(lines, join(test, 'lines.wav'), { lang: profile.lang ?? 'en', profile: draft, draft: true });
+      const out = voice(['similarity', '/profile/reference.wav', `/profile/test/${basename(polished)}`], ['-v', `${resolve(draft)}:/profile`], { capture: true });
+      const { similarity } = JSON.parse(out.trim().split('\n').at(-1));
+      writeFileSync(join(test, 'similarity.json'), `${JSON.stringify({ similarity: Number(similarity.toFixed(3)), lines }, null, 2)}\n`);
+      console.log(`similarity to the reference: ${similarity.toFixed(3)} (at least ${MIN_SIMILARITY}); listen to ${polished}`);
+      return similarity >= MIN_SIMILARITY ? 0 : 1;
+    }
+    case 'voice-check':
+      return report(voiceCheck(process.cwd(), args[0]), `${args[0]} is done`);
     case 'smoke':
       return smoke(args[0] ?? 'out/smoke');
     case 'record': {

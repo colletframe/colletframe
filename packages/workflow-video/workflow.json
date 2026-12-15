@@ -1,5 +1,8 @@
 {
   "workflow": "video",
+  "brings": [
+    "voice"
+  ],
   "roles": [
     {
       "id": "designer",
