@@ -213,4 +213,12 @@ describe.runIf(process.env.COLLETFRAME_DOCKER === '1')('video engine: render in 
     expect(run.status, run.stderr + run.stdout).toBe(0);
     expect(existsSync(join(project, 'output/project.mp4'))).toBe(true);
   }, 900_000);
+
+  it('runs speech recognition in the container', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'cf-asr-'));
+    writeFileSync(join(dir, 'tone.wav'), wav(voice([1.5]), 16000, 16));
+    const run = spawnSync(process.execPath, [join(packageDir, 'vendor/video-engine.mjs'), 'asr', join(dir, 'tone.wav'), join(dir, 'heard.txt')], { encoding: 'utf8' });
+    expect(run.status, run.stderr + run.stdout).toBe(0);
+    expect(existsSync(join(dir, 'heard.txt'))).toBe(true);
+  }, 900_000);
 });

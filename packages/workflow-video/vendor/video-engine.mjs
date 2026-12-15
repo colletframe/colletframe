@@ -643,8 +643,9 @@ export function main(argv) {
       const [audio, out] = args;
       const dir = dirname(resolve(audio));
       const result = run('docker', ['run', '--rm', '-v', `${dir}:/work`, '-v', 'colletframe-video-models:/models', IMAGE, 'asr', `/work/${resolve(audio).slice(dir.length + 1)}`, lang]);
+      if (result.status !== 0) throw new Error(`speech recognition failed:\n${(result.stderr ?? '').trim().split('\n').slice(-6).join('\n')}`);
       writeFileSync(out, result.stdout);
-      return result.status;
+      return 0;
     }
     case 'render': {
       const timeout = option(args, '--timeout', '1800');
