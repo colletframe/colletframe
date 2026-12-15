@@ -9,11 +9,12 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { packageDir, videoWorkflow } from '../src/index.js';
+import { packageDir, videoWorkflow, voiceWorkflow } from '../src/index.js';
 
 const video = videoWorkflow();
+const voice = voiceWorkflow();
 const feature = featureWorkflow();
-const release: Release = { version: '0.0.0', skills: loadSkills(), workflows: [feature, video], migrations: [], drivers: [claudeCodeDriver, cursorDriver, copilotDriver] };
+const release: Release = { version: '0.0.0', skills: loadSkills(), workflows: [feature, video, voice], migrations: [], drivers: [claudeCodeDriver, cursorDriver, copilotDriver] };
 const body = (id: string) => video.skills.find((s) => s.id === id)!.body;
 const temp = () => mkdtempSync(join(tmpdir(), 'cf-video-'));
 const config = (workflows: string[]) => ({ configVersion: 1, agents: ['claude-code'], workflows, channel: 'beta' as const, updates: { check: false } });
@@ -114,6 +115,16 @@ describe('video workflow package', () => {
     const steps = JSON.parse(readFileSync(join(root, '.colletframe/onboarding.json'), 'utf8')).steps.map((s: { skill: string }) => s.skill);
     expect(steps).toContain('roles.setup');
     expect(steps).not.toContain('conventions.setup');
+    expect(existsSync(join(root, '.colletframe/vendor/video-voice.Dockerfile'))).toBe(true);
+  });
+
+  it('onboards in the agreed order: tools after the knowledge, the voice before roles, the smoke check last', () => {
+    expect(video.onboarding!.map((s) => s.skill)).toEqual(['target.add', 'knowledge.setup', 'tasks.setup', 'video.tools', 'video.voice-choice', 'roles.setup', 'models.setup', 'video.director', 'video.smoke']);
+    const tools = readFileSync(join(packageDir, 'skills/video.tools/SKILL.md'), 'utf8');
+    expect(tools).toMatch(/Nothing is installed without the person's yes/);
+    expect(tools).toMatch(/size is shown before it is downloaded/);
+    expect(tools).toMatch(/only installs what is missing/);
+    expect(readFileSync(join(packageDir, 'skills/video.smoke/SKILL.md'), 'utf8')).toMatch(/names what failed/);
   });
 
   it('installs next to feature with no duplicate skill ids', () => {
@@ -198,7 +209,7 @@ describe('video.director', () => {
   it('comes before task.new, and its first run is an onboarding step', () => {
     expect(video.stages[0]!.skill).toBe('video.director');
     expect(video.stages[1]!.skill).toBe('task.new');
-    expect(video.onboarding!.map((s) => s.skill).at(-1)).toBe('video.director');
+    expect(video.onboarding!.map((s) => s.skill).at(-2)).toBe('video.director');
     expect(video.stages[0]!.done).toMatch(/Status: approved/);
   });
 

@@ -1,5 +1,8 @@
 {
   "workflow": "video",
+  "brings": [
+    "voice"
+  ],
   "roles": [
     {
       "id": "designer",
@@ -26,16 +29,28 @@
       "done": "`colletframe.tasks.json` exists"
     },
     {
-      "skill": "models.setup",
-      "done": "`colletframe.models.json` exists"
+      "skill": "video.tools",
+      "done": "every line of `node .colletframe/vendor/video-engine.mjs tools` is ✓, or the person declined a tool and was told which stages will not work without it"
+    },
+    {
+      "skill": "video.voice-choice",
+      "done": "`colletframe.voice.json` exists, is in `.gitignore`, and names `default` or a voice profile the person approved by ear"
     },
     {
       "skill": "roles.setup",
       "done": "every role in `.colletframe/roles.json` has an adapter in `colletframe.json`, or the human chose the default `person`"
     },
     {
+      "skill": "models.setup",
+      "done": "`colletframe.models.json` exists"
+    },
+    {
       "skill": "video.director",
       "done": "`wiki/content-plan.md` exists, the person approved its brief, and it passes `node .colletframe/vendor/video-check.mjs . video.director`"
+    },
+    {
+      "skill": "video.smoke",
+      "done": "`node .colletframe/vendor/video-engine.mjs smoke out/smoke` passed: a test voice line and a short test render exist"
     }
   ],
   "stages": [

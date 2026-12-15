@@ -1,0 +1,16 @@
+{
+  "version": 0,
+  "shared": {
+    "background": "#0a0b0f",
+    "range": [0, null],
+    "size": {"x": 640, "y": 360},
+    "audioOffset": 0
+  },
+  "preview": {"fps": 30, "resolutionScale": 1},
+  "rendering": {
+    "fps": 30,
+    "resolutionScale": 1,
+    "colorSpace": "srgb",
+    "exporter": {"name": "@motion-canvas/ffmpeg", "options": {"fastStart": true, "includeAudio": false}}
+  }
+}

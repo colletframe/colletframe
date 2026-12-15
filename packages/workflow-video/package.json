@@ -28,7 +28,8 @@
     "vendor",
     "skills",
     "README.md",
-    "NOTICE"
+    "NOTICE",
+    "voice"
   ],
   "publishConfig": {
     "access": "public",
