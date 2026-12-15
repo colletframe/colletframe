@@ -126,7 +126,7 @@ describe('voice workflow: stage checks', () => {
       'profile.json: "approved" must record who approved the voice by ear and when',
       'colletframe.voice.json still has a "draft"',
     ]);
-    json(join(profile, 'profile.json'), { ...settled, approved: { by: 'Artur', date: '2026-12-15' } });
+    json(join(profile, 'profile.json'), { ...settled, approved: { by: 'Alex', date: '2026-12-15' } });
     json(join(root, 'colletframe.voice.json'), { voiceVersion: 1, profile });
     expect(e.voiceCheck(root, 'voice.approve')).toEqual([]);
     expect(e.voiceProfile(root)).toBe(profile);
