@@ -2,7 +2,8 @@
 #   download                                        fetch the pinned models: ResembleAI/chatterbox (multilingual) and
 #                                                   faster-whisper large-v3-turbo, into /models
 #   speak <lines.json> <out.wav> <lang> [profile]   voice each line: several takes, the clearest with a falling end
-#                                                   wins; each line denoised and trimmed on its own, joined by 0.4 s of
+#                                                   wins (a take that runs on past the line loses, and is cut if
+#                                                   every take does); each line denoised and trimmed on its own, joined by 0.4 s of
 #                                                   digital silence, then the whole polished: writes <out> (raw) and
 #                                                   <out>_polished.wav
 #   polish <in.wav> <out.wav>                       denoise, equaliser and level of a whole recording
@@ -10,6 +11,7 @@
 #   gpu                                             whether the GPU is used, as JSON
 #   similarity <a.wav> <b.wav>                    cosine similarity of two voices by the model's voice encoder
 #   inspect <audio>                                 sample rate, length, levels and noise floor of a reference
+#   tail <audio> <line end s>                       where a tail after the line's last word starts, as JSON (tests)
 # A profile folder holds reference.wav, profile.json (exaggeration, cfgWeight, temperature, takes, seed, approved) and pronunciation.json
 # (word → respelling). Every line the model makes carries its watermark that marks it as synthetic.
 import json
@@ -45,10 +47,13 @@ class Asr:
         self.m = WhisperModel("large-v3-turbo", device="cuda" if cuda() else "cpu", compute_type="float16" if cuda() else "int8")
 
     def transcribe(self, y, sr, lang):
+        """The text heard, and each heard word's tokens with the time its word ends."""
         import librosa
         y16 = librosa.resample(y.astype(np.float32), orig_sr=sr, target_sr=16000)
-        segs, _ = self.m.transcribe(y16, language=lang, beam_size=5)
-        return " ".join(s.text for s in segs).strip()
+        segs, _ = self.m.transcribe(y16, language=lang, beam_size=5, word_timestamps=True)
+        segs = list(segs)
+        timed = [(token, w.end) for s in segs for w in (s.words or []) for token in words(w.word)]
+        return " ".join(s.text for s in segs).strip(), timed
 
 
 def words(t):
@@ -63,6 +68,31 @@ def clarity(text, heard):
     a, b = words(text), words(heard)
     m = difflib.SequenceMatcher(a=a, b=b, autojunk=False)
     return sum(bl.size for bl in m.get_matching_blocks()) / max(len(a), len(b), 1)
+
+
+def line_end(text, timed):
+    """When the last word of the line that was heard as written ends, in seconds; None when none was."""
+    import difflib
+    a = words(text)
+    m = difflib.SequenceMatcher(a=a, b=[t for t, _ in timed], autojunk=False)
+    last = [bl.b + bl.size - 1 for bl in m.get_matching_blocks() if bl.size]
+    return timed[last[-1]][1] if last else None
+
+
+def tail(y, sr, end, after=0.3, loud_db=-35.0, min_s=0.1):
+    """Sound the model ran on into past the line: loud 20 ms frames (within loud_db of the peak) starting more than
+    `after` seconds after the line's last word ends, at least min_s of them. Returns the time to cut at, just after the
+    line's own sound, or None. The recogniser may not hear such a tail, or hear it as a word: the sound decides."""
+    if end is None:
+        return None
+    hop = int(sr * 0.02)
+    env = np.array([np.sqrt(np.mean(y[i:i + hop] ** 2)) for i in range(0, len(y), hop)]) + 1e-12
+    loud = np.where(20 * np.log10(env / env.max()) > loud_db)[0] * 0.02
+    late = loud[loud > end + after]
+    if len(late) * 0.02 < min_s:
+        return None
+    before = loud[loud < late[0] - 0.1]
+    return (before[-1] if len(before) else end) + 0.08
 
 
 def end_rise(y, sr):
@@ -171,10 +201,18 @@ def speak(lines_file, out, lang="en", folder=None):
             torch.manual_seed(seed + i + 100 * k)
             wav = model.generate(text, language_id=lang, audio_prompt_path=reference, **preset)
             y = wav.cpu()[0].numpy().astype(np.float64)
-            heard = asr.transcribe(y, sr, lang)
-            found.append((clarity(text, heard), end_rise(y, sr), k, y, heard))
-        clear, rise, k, y, heard = min(found, key=lambda t: (-round(t[0], 2), t[1]))
+            heard, timed = asr.transcribe(y, sr, lang)
+            cut = tail(y, sr, line_end(text, timed))
+            clear = clarity(text, heard)
+            if cut is not None:  # a tail scores as an extra word, so a take without one wins
+                n = len(words(text))
+                clear = min(clear, n / (n + 1))
+            found.append((clear, end_rise(y, sr), k, y, heard, cut))
+        clear, rise, k, y, heard, cut = min(found, key=lambda t: (-round(t[0], 2), t[1]))
         print(f"line {i}/{len(lines)}: {len(y) / sr:4.1f} s, take {k}, words {clear:.0%}, end pitch {rise:+.1f} st", flush=True)
+        if cut is not None:
+            y = y[:int(cut * sr)]
+            print(f"    the chosen take ran on past the line: cut the tail at {cut:.2f} s", flush=True)
         if clear < 1:
             print(f"    heard: {heard}", flush=True)
         raw += [y, pause]
@@ -233,5 +271,9 @@ if __name__ == "__main__":
         similarity(*args)
     elif command == "inspect":
         inspect(*args)
+    elif command == "tail":
+        y, sr = sf.read(args[0], always_2d=True)
+        cut = tail(y[:, 0], sr, float(args[1]))
+        print(json.dumps({"cut": None if cut is None else round(float(cut), 2)}))
     else:
-        sys.exit("download, models, gpu, speak, polish, similarity or inspect")
+        sys.exit("download, models, gpu, speak, polish, similarity, inspect or tail")
