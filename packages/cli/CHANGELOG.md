@@ -1,5 +1,19 @@
 # @colletframe/cli
 
+## 0.1.0-beta.7
+
+### Patch Changes
+
+- Updated dependencies [a16fb35]
+  - @colletframe/workflow-video@0.1.0-beta.7
+  - @colletframe/core@0.1.0-beta.7
+  - @colletframe/driver-claude-code@0.1.0-beta.7
+  - @colletframe/driver-copilot@0.1.0-beta.7
+  - @colletframe/driver-cursor@0.1.0-beta.7
+  - @colletframe/skills@0.1.0-beta.7
+  - @colletframe/workflow-feature@0.1.0-beta.7
+  - @colletframe/workflow-reverse@0.1.0-beta.7
+
 ## 0.1.0-beta.6
 
 ### Minor Changes
