@@ -9,11 +9,12 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { packageDir, videoWorkflow } from '../src/index.js';
+import { packageDir, videoWorkflow, voiceWorkflow } from '../src/index.js';
 
 const video = videoWorkflow();
+const voice = voiceWorkflow();
 const feature = featureWorkflow();
-const release: Release = { version: '0.0.0', skills: loadSkills(), workflows: [feature, video], migrations: [], drivers: [claudeCodeDriver, cursorDriver, copilotDriver] };
+const release: Release = { version: '0.0.0', skills: loadSkills(), workflows: [feature, video, voice], migrations: [], drivers: [claudeCodeDriver, cursorDriver, copilotDriver] };
 const body = (id: string) => video.skills.find((s) => s.id === id)!.body;
 const temp = () => mkdtempSync(join(tmpdir(), 'cf-video-'));
 const config = (workflows: string[]) => ({ configVersion: 1, agents: ['claude-code'], workflows, channel: 'beta' as const, updates: { check: false } });

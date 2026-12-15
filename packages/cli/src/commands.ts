@@ -238,12 +238,15 @@ export function workflowCommand(args: ParsedArgs, io: Io, release: Release): Com
   const config = readConfig(root);
   const installed = config.workflows ?? [];
   const [action = 'list', ...names] = args.positionals;
-  const available = release.workflows.map((w) => ({ name: w.name, package: w.package, installed: installed.includes(w.name) }));
+  const resolved = resolveWorkflows(release, installed).map((w) => w.name);
+  const available = release.workflows.map((w) => ({ name: w.name, package: w.package, installed: resolved.includes(w.name), ...(w.partOf ? { partOf: w.partOf } : {}) }));
   if (action === 'list') {
     return {
       exitCode: 0,
       data: { installed, available },
-      text: available.length === 0 ? ['No workflow packages in this version.'] : available.map((w) => `${w.installed ? '*' : ' '} ${w.name.padEnd(12)} ${w.package}`),
+      text: available.length === 0
+        ? ['No workflow packages in this version.']
+        : available.map((w) => `${w.installed ? '*' : ' '} ${w.name.padEnd(12)} ${w.package}${w.partOf ? ` (comes with ${w.partOf})` : ''}`),
     };
   }
   if ((action !== 'add' && action !== 'remove') || names.length === 0) {

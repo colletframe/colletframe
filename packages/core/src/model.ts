@@ -98,6 +98,10 @@ export interface Workflow {
   package: string;
   /** A workflow this one builds on: its skills are installed too. */
   extends?: string;
+  /** Workflows of the same package that are installed together with this one, e.g. `video` brings `voice`. */
+  brings?: string[];
+  /** The workflow this one comes with: it is never installed on its own, e.g. `voice` is part of `video`. */
+  partOf?: string;
   stages: WorkflowStage[];
   /**
    * The setup steps this workflow needs, in order, each with its done condition: base skills such as

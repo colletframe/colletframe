@@ -7,7 +7,7 @@ tier: deep
 
 # Write the script of a video
 
-The draft lines of the plan become the final lines, fitted to the real footage: each line is said while its scene is on screen. Follow `conventions/video/` for writing, stresses and pace.
+The draft lines of the plan become the final lines, fitted to the real footage: each line is said while its scene is on screen. Follow `conventions/video/` for writing, stresses and pace, and the conventions of the voice: `voice.md` in the profile folder that `colletframe.voice.json` names, when it is not `default`. Before voicing, `node .colletframe/vendor/video-engine.mjs vo-check script.md` must pass.
 
 ## Steps
 

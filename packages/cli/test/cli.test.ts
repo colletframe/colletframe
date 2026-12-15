@@ -109,8 +109,11 @@ describe('main', () => {
         { name: 'feature', package: '@colletframe/workflow-feature', installed: true },
         { name: 'reverse', package: '@colletframe/workflow-reverse', installed: false },
         { name: 'video', package: '@colletframe/workflow-video', installed: false },
+        { name: 'voice', package: '@colletframe/workflow-video', installed: false, partOf: 'video' },
       ],
     });
+    expect(await main(['workflow', 'add', 'voice', '--json'], t.io)).toBe(1);
+    expect(JSON.parse(t.out.pop()!)).toMatchObject({ error: { code: 'CF_UNKNOWN_WORKFLOW', message: expect.stringContaining('comes with "video"') } });
     expect(await main(['workflow', 'add', 'bugfix', '--json'], t.io)).toBe(1);
     expect(JSON.parse(t.out.pop()!)).toMatchObject({ error: { code: 'CF_UNKNOWN_WORKFLOW' } });
     expect(await main(['workflow', 'remove', 'feature', '--json'], t.io)).toBe(0);
