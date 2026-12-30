@@ -202,6 +202,29 @@ describe('video engine: onboarding tools and voice', () => {
     rmSync(dir, { recursive: true, force: true });
   });
 
+  it('says which voice speaks, and warns only when there is no voice file', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'cf-voice-'));
+    const none = e.voiceUsed({ root: dir });
+    expect(none.line).toBe('voice: the default voice');
+    expect(none.warning).toContain(`no colletframe.voice.json in ${dir}`);
+    writeFileSync(join(dir, 'colletframe.voice.json'), JSON.stringify({ voiceVersion: 1, profile: 'default' }));
+    expect(e.voiceUsed({ root: dir })).toEqual({ profile: 'default', line: 'voice: the default voice' });
+    expect(e.voiceUsed({ given: 'C:/voices/new', root: dir, draft: true })).toEqual({ profile: 'C:/voices/new', line: 'voice: the draft profile C:/voices/new' });
+    writeFileSync(join(dir, 'colletframe.voice.json'), JSON.stringify({ voiceVersion: 1, profile: 'C:/voices/me' }));
+    expect(e.voiceUsed({ root: dir })).toEqual({ profile: 'C:/voices/me', line: 'voice: the profile C:/voices/me' });
+    rmSync(dir, { recursive: true, force: true });
+  });
+
+  it('runs the installed scripts in every container, over the copies in the images', () => {
+    const at = (file: string) => join(packageDir, 'vendor', file);
+    expect(e.engineRun(['-v', 'x:/project'], ['render'])).toEqual(['run', '--rm', '-v', `${at('video-engine-container.mjs')}:/usr/local/lib/video-engine-container.mjs:ro`, '-v', 'x:/project', 'colletframe-video-engine', 'render']);
+    expect(e.voiceRun([], ['models'])).toEqual(['run', '--rm', '-v', `${at('video-voice.py')}:/opt/video-voice.py:ro`, '-v', 'colletframe-video-models:/models', 'colletframe-video-voice', 'models']);
+    // The mounts land where the Dockerfiles put the copies, and nothing runs a container another way.
+    expect(readFileSync(at('video-engine.Dockerfile'), 'utf8')).toContain('COPY video-engine-container.mjs /usr/local/lib/video-engine-container.mjs');
+    expect(readFileSync(at('video-voice.Dockerfile'), 'utf8')).toContain('COPY video-voice.py /opt/video-voice.py');
+    expect(readFileSync(at('video-engine.mjs'), 'utf8').match(/'run', '--rm'/g)).toHaveLength(2);
+  });
+
   it('renders the smoke scene with the same project setup as the fixture', () => {
     const fixtureMeta = JSON.parse(readFileSync(join(packageDir, 'test/fixtures/scene-project/src/project.meta'), 'utf8'));
     expect(JSON.parse(e.SMOKE_SCENE['src/project.meta'])).toEqual(fixtureMeta);
@@ -333,7 +356,7 @@ describe.runIf(process.env.COLLETFRAME_DOCKER === '1')('video engine: render in 
     writeFileSync(join(dir, 'zero.mp4'), '');
     writeFileSync(join(dir, 'sound.mp4'), wav(voice([0.5]), 16000, 16));
     const code = "import('/usr/local/lib/video-engine-container.mjs').then((m) => console.log(JSON.stringify(['none', 'header', 'zero', 'sound'].map((f) => m.videoProblem('/w/' + f + '.mp4', { frames: 30, fps: 30 })))))";
-    const run = spawnSync('docker', ['run', '--rm', '-v', `${dir}:/w`, '--entrypoint', 'node', 'colletframe-video-engine', '-e', code], { encoding: 'utf8' });
+    const run = spawnSync('docker', e.engineRun(['-v', `${dir}:/w`, '--entrypoint', 'node'], ['-e', code]), { encoding: 'utf8' });
     expect(run.status, run.stderr).toBe(0);
     const [none, head, zero, sound] = JSON.parse(run.stdout);
     expect(none).toMatch(/without a video file/);
@@ -360,7 +383,7 @@ describe.runIf(voiceImage)('video voice: the tail after a line', () => {
   const cut = (samples: number[], end: number) => {
     const dir = mkdtempSync(join(tmpdir(), 'cf-tail-'));
     writeFileSync(join(dir, 'line.wav'), wav(samples, 24000, 16));
-    const run = spawnSync('docker', ['run', '--rm', '-v', `${dir}:/w`, 'colletframe-video-voice', 'tail', '/w/line.wav', String(end)], { encoding: 'utf8' });
+    const run = spawnSync('docker', e.voiceRun(['-v', `${dir}:/w`], ['tail', '/w/line.wav', String(end)]), { encoding: 'utf8' });
     expect(run.status, run.stderr).toBe(0);
     return JSON.parse(run.stdout.trim().split('\n').at(-1)!).cut;
   };
