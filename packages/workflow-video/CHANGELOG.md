@@ -1,5 +1,15 @@
 # @colletframe/workflow-video
 
+## 0.1.0-beta.8
+
+### Patch Changes
+
+- 87359e3: Updating ColletFrame is enough to get engine and voice fixes: the Docker images do not have to be built again. The images hold a copy of the scripts from the day they were built, and that copy went on running after an update. Every run now uses the installed scripts. This also brings the voice fix of 0.1.0-beta.7 (a take that runs on past its line) to anyone who updated without building the voice image again.
+- 0450988: `render` no longer reports success for an empty or cut video. It took a render as finished once the mp4 had not grown for 5 seconds, so a heavy scene could end as a file with no video. It now waits until the exporter has closed the file, however long a frame takes, and then checks the video: it must be readable, and its length must match the project's. An error in a scene, or an import that cannot be resolved, stops the render at once and is shown.
+- 87359e3: `speak` says which voice it uses: the default voice or the profile. When there is no `colletframe.voice.json` in the current folder, it warns, names the folder and goes on with the default voice.
+- @colletframe/core@0.1.0-beta.8
+  - @colletframe/skills@0.1.0-beta.8
+
 ## 0.1.0-beta.7
 
 ### Patch Changes
