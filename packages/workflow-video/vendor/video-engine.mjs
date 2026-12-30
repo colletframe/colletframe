@@ -379,6 +379,14 @@ function docker(args, options) {
   if (result.status !== 0) throw new Error(`docker ${args[0]} failed`);
 }
 
+/**
+ * `docker run` arguments for the engine container. The images hold a copy of their script from the day they were built;
+ * the installed one is mounted over it, so an update of ColletFrame needs no new image.
+ */
+export function engineRun(options, command) {
+  return ['run', '--rm', '-v', `${join(here, 'video-engine-container.mjs')}:/usr/local/lib/video-engine-container.mjs:ro`, ...options, IMAGE, ...command];
+}
+
 /** Builds the engine image from the Dockerfile shipped next to this file. */
 export function buildImage() {
   docker(['build', '-t', IMAGE, '-f', join(here, 'video-engine.Dockerfile'), here]);
@@ -412,11 +420,16 @@ function hostGpu() {
   return !result.error && result.status === 0;
 }
 
+/** `docker run` arguments for the voice container, with the installed script mounted as in `engineRun`. */
+export function voiceRun(options, command) {
+  return ['run', '--rm', '-v', `${join(here, 'video-voice.py')}:/opt/video-voice.py:ro`, '-v', `${MODELS_VOLUME}:/models`, ...options, VOICE_IMAGE, ...command];
+}
+
 /** Runs the voice container with the models volume, on the GPU when the host has one. */
 function voice(args, mounts = [], options = {}) {
   const gpu = hostGpu() ? ['--gpus', 'all'] : [];
   const env = (options.env ?? []).flatMap((e) => ['-e', e]);
-  const result = run('docker', ['run', '--rm', ...gpu, ...env, '-v', `${MODELS_VOLUME}:/models`, ...mounts, VOICE_IMAGE, ...args], { stdio: options.capture ? 'pipe' : 'inherit' });
+  const result = run('docker', voiceRun([...gpu, ...env, ...mounts], args), { stdio: options.capture ? 'pipe' : 'inherit' });
   if (result.status !== 0) throw new Error(`the voice container failed (${args[0]})${result.stderr ? `:\n${result.stderr.split('\n').slice(-6).join('\n')}` : ''}`);
   return result.stdout;
 }
@@ -428,8 +441,20 @@ export function voiceProfile(root = process.cwd()) {
   return JSON.parse(readFileSync(file, 'utf8')).profile ?? 'default';
 }
 
+/** The voice `speak` uses and what it says about it; `warning` when the default stands in because `root` has no voice file. */
+export function voiceUsed({ given, root = process.cwd(), draft = false } = {}) {
+  const profile = given ?? voiceProfile(root);
+  if (profile !== 'default') return { profile, line: `voice: the ${draft ? 'draft ' : ''}profile ${profile}` };
+  const line = 'voice: the default voice';
+  if (given || existsSync(join(root, 'colletframe.voice.json'))) return { profile, line };
+  return { profile, line, warning: `no colletframe.voice.json in ${root}: the default voice is used. To use your own, run the command from the workspace root` };
+}
+
 /** Voices the lines into `out` (raw) and `<out>_polished.wav`, with the voice of the profile. */
-export function speak(lines, out, { lang = 'en', profile = voiceProfile(), draft = false } = {}) {
+export function speak(lines, out, { lang = 'en', profile: given, draft = false } = {}) {
+  const { profile, line, warning } = voiceUsed({ given, draft });
+  if (warning) console.error(`! ${warning}`);
+  console.log(line);
   const target = resolve(out);
   const dir = dirname(target);
   mkdirSync(dir, { recursive: true });
@@ -516,7 +541,7 @@ export const SMOKE_SCENE = {
 
 function renderProject(project, name = '', timeout = '1800') {
   if (!existsSync(join(project, 'package.json'))) throw new Error(`${project} has no package.json: give the scene project folder`);
-  docker(['run', '--rm', '-v', `${project}:/project`, '-e', `RENDER_TIMEOUT=${timeout}`, '-e', `RENDER_PROJECT=${name}`, IMAGE, 'render']);
+  docker(engineRun(['-v', `${project}:/project`, '-e', `RENDER_TIMEOUT=${timeout}`, '-e', `RENDER_PROJECT=${name}`], ['render']));
 }
 
 export const SMOKE_LINE = 'This is the voice of your videos.';
@@ -818,7 +843,7 @@ export function main(argv) {
       const lang = option(args, '--lang', 'en');
       const [audio, out] = args;
       const dir = dirname(resolve(audio));
-      const result = run('docker', ['run', '--rm', '-v', `${dir}:/work`, '-v', 'colletframe-video-models:/models', IMAGE, 'asr', `/work/${resolve(audio).slice(dir.length + 1)}`, lang]);
+      const result = run('docker', engineRun(['-v', `${dir}:/work`, '-v', `${MODELS_VOLUME}:/models`], ['asr', `/work/${resolve(audio).slice(dir.length + 1)}`, lang]));
       if (result.status !== 0) throw new Error(`speech recognition failed:\n${(result.stderr ?? '').trim().split('\n').slice(-6).join('\n')}`);
       writeFileSync(out, result.stdout);
       return 0;
@@ -890,7 +915,7 @@ export function main(argv) {
       return smoke(args[0] ?? 'out/smoke');
     case 'record': {
       const [studio, kind, file] = args;
-      docker(['run', '--rm', '-v', `${resolve(studio)}:/studio`, IMAGE, 'record', kind, file]);
+      docker(engineRun(['-v', `${resolve(studio)}:/studio`], ['record', kind, file]));
       return 0;
     }
     case 'image':

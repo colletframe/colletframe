@@ -5,8 +5,9 @@
 //   record agent <file>    a shell script from /studio that drives an agent in tmux and records it with asciinema
 //   record browser <file>  a Node script from /studio that drives Chromium with playwright-core and records the page
 import { spawn, spawnSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, readdirSync, statSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const fail = (message) => {
@@ -18,6 +19,67 @@ const sh = (cmd, args, options = {}) => {
   if (result.status !== 0) fail(`${cmd} ${args.join(' ')} failed`);
 };
 
+/**
+ * Follows a render from outside the page, by what Motion Canvas sends and logs. Its FFmpeg exporter talks to the server
+ * over vite's websocket: `start`, one `handleFrame` per frame, `end`; the server acknowledges `end` only after ffmpeg
+ * has closed the file. That answer is the end of the render, however long a frame takes.
+ */
+export function renderWatch() {
+  const state = { name: undefined, fps: undefined, frames: 0, done: false, errors: [] };
+  const read = (payload) => {
+    try {
+      return JSON.parse(String(payload));
+    } catch {
+      return {};
+    }
+  };
+  return {
+    state,
+    sent(payload) {
+      // A frame carries the whole image: count it without parsing it.
+      const head = String(payload).slice(0, 200);
+      if (head.includes('"motion-canvas:export"')) {
+        if (state.errors.length === 0) state.errors.push('the project exports images, not a video: set its exporter to Video (FFmpeg)');
+        return;
+      }
+      if (!head.includes('"motion-canvas/ffmpeg"')) return;
+      if (head.includes('"method":"handleFrame"')) {
+        state.frames += 1;
+        return;
+      }
+      const { method, data } = read(payload).data ?? {};
+      // The page can reload while vite prepares the packages; the render then starts over.
+      if (method === 'start') Object.assign(state, { name: data.name, fps: data.fps, frames: 0, done: false });
+      if (method === 'end' && data !== 0 && state.errors.length === 0) state.errors.push('Motion Canvas stopped the render before its end');
+    },
+    received(payload) {
+      const { event, data } = read(payload);
+      if (event !== 'motion-canvas/ffmpeg-ack') return;
+      if (data.status === 'error') state.errors.push(`the video exporter failed (${data.method}): ${data.message}`);
+      else if (data.method === 'end') state.done = true;
+    },
+    // Motion Canvas logs its own errors, a scene's among them, from its editor script. Anything else on the console,
+    // a scene's own console.error or a missing icon, does not stop a render.
+    console(type, text, url) {
+      if (type === 'error' && /@motion-canvas/.test(url)) state.errors.push(text.replace(/ \{\}$/, ''));
+    },
+  };
+}
+
+/** What is wrong with a rendered video that must hold `frames` frames at `fps`; null when it is right. */
+export function videoProblem(file, { frames, fps }) {
+  if (!existsSync(file)) return 'the render ended without a video file';
+  if (!frames) return 'the project has no frames to render';
+  const probe = spawnSync('ffprobe', ['-v', 'error', '-count_frames', '-select_streams', 'v:0', '-show_entries', 'stream=nb_read_frames', '-of', 'json', file], { encoding: 'utf8' });
+  if (probe.error) return `ffprobe did not run: ${probe.error.message}`;
+  if (probe.status !== 0) return `the video cannot be read: ${probe.stderr.trim().split('\n').at(-1)}`;
+  const read = Number(JSON.parse(probe.stdout).streams?.[0]?.nb_read_frames ?? 0) || 0;
+  if (read === 0) return 'the video is empty: it has no frames';
+  const length = (n) => `${(n / fps).toFixed(2)} s (${n} frames)`;
+  if (Math.abs(read - frames) > 1) return `the video is ${length(read)}, the project is ${length(frames)}`;
+  return null;
+}
+
 async function render() {
   const timeout = Number(process.env.RENDER_TIMEOUT ?? 1800) * 1000;
   if (!existsSync('/project/package.json')) fail('mount the scene project at /project');
@@ -25,45 +87,56 @@ async function render() {
   const work = '/work';
   cpSync('/project', work, { recursive: true, filter: (src) => !/[\\/](node_modules|output)([\\/]|$)/.test(src.slice('/project'.length)) });
   sh('npm', [existsSync(join(work, 'package-lock.json')) ? 'ci' : 'install', '--no-audit'], { cwd: work });
-  const server = spawn('npx', ['vite', '--port', '9000', '--strictPort', '--host', '127.0.0.1'], { cwd: work, stdio: ['ignore', 'pipe', 'inherit'] });
+  const server = spawn('npx', ['vite', '--port', '9000', '--strictPort', '--host', '127.0.0.1'], { cwd: work, stdio: ['ignore', 'pipe', 'pipe'] });
   let ready = false;
   server.stdout.on('data', (d) => {
     process.stdout.write(d);
     if (/Local:|ready in/i.test(String(d))) ready = true;
+  });
+  let viteError = '';
+  server.stderr.on('data', (d) => {
+    process.stderr.write(d);
+    if (/error/i.test(String(d))) viteError = String(d).trim();
   });
   for (let i = 0; i < 120 && !ready; i += 1) await sleep(500);
   if (!ready) fail('the scene project did not start (vite)');
   const { chromium } = await import('playwright-core');
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM, args: ['--no-sandbox', '--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
-  const errors = [];
-  page.on('pageerror', (e) => errors.push(e.message));
+  const watch = renderWatch();
+  const { state } = watch;
+  page.on('pageerror', (e) => state.errors.push(e.message));
+  page.on('crash', () => state.errors.push('the browser page crashed'));
+  page.on('console', (m) => watch.console(m.type(), m.text(), m.location().url));
+  page.on('websocket', (ws) => {
+    ws.on('framesent', (f) => watch.sent(f.payload));
+    ws.on('framereceived', (f) => watch.received(f.payload));
+  });
+  const origin = 'http://127.0.0.1:9000';
+  // A module vite cannot build, for example one with a missing import, reaches the page only as a failed script.
+  page.on('response', (r) => {
+    if (r.status() >= 400 && r.request().resourceType() === 'script' && r.url().startsWith(origin)) state.errors.push(viteError || `${r.url().slice(origin.length)} did not load (${r.status()})`);
+  });
   const project = process.env.RENDER_PROJECT ? `/${process.env.RENDER_PROJECT}` : '/';
-  await page.goto(`http://127.0.0.1:9000${project}?render`);
-  // Motion Canvas starts rendering on ?render with the project's settings. The render is done when an mp4 appears in
-  // output/ and stops growing.
-  const output = join(work, 'output');
   const started = Date.now();
-  let last = -1;
-  let still = 0;
-  let file;
-  while (Date.now() - started < timeout) {
-    await sleep(1000);
-    if (errors.length) fail(`the scene project failed: ${errors[0]}`);
-    const mp4 = existsSync(output) ? readdirSync(output, { recursive: true }).filter((f) => String(f).endsWith('.mp4')) : [];
-    if (mp4.length === 0) continue;
-    file = join(output, String(mp4[0]));
-    const size = statSync(file).size;
-    still = size === last && size > 0 ? still + 1 : 0;
-    last = size;
-    if (still >= 5) break;
+  // Motion Canvas starts rendering on ?render with the project's settings.
+  await page.goto(`${origin}${project}?render`);
+  while (!state.done && state.errors.length === 0 && Date.now() - started < timeout) await sleep(250);
+  if (state.errors.length) {
+    // The message comes first and its stack right after it.
+    await sleep(500);
+    fail(`the scene project failed: ${[...new Set(state.errors)].join('\n')}`);
   }
+  if (!state.done) fail(`the render did not finish in ${timeout / 1000} s: ${state.frames} frames rendered. Give it longer with --timeout, or check the project's exporter (Video (FFmpeg)) and its scenes`);
   await browser.close();
   server.kill();
-  if (!file || still < 5) fail(`no finished render in output/ after ${timeout / 1000} s: check the project's exporter (Video (FFmpeg)) and its scenes`);
+  const output = join(work, 'output');
+  const file = join(output, `${state.name}.mp4`);
+  const problem = videoProblem(file, state);
+  if (problem) fail(`${file.slice(work.length + 1)}: ${problem}`);
   mkdirSync('/project/output', { recursive: true });
   cpSync(output, '/project/output', { recursive: true });
-  console.log(`✓ rendered ${file.slice(work.length + 1)}`);
+  console.log(`✓ rendered ${file.slice(work.length + 1)}: ${(state.frames / state.fps).toFixed(2)} s, ${state.frames} frames`);
   process.exit(0);
 }
 
@@ -87,8 +160,10 @@ function record(kind, file) {
   else fail('record tape, agent or browser');
 }
 
-const [command, ...args] = process.argv.slice(2);
-if (command === 'render') await render();
-else if (command === 'asr') asr(args[0], args[1]);
-else if (command === 'record') record(args[0], args[1]);
-else fail('render, asr or record');
+if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
+  const [command, ...args] = process.argv.slice(2);
+  if (command === 'render') await render();
+  else if (command === 'asr') asr(args[0], args[1]);
+  else if (command === 'record') record(args[0], args[1]);
+  else fail('render, asr or record');
+}

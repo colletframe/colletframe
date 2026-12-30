@@ -1,9 +1,9 @@
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { packageDir, videoWorkflow } from '../src/index.js';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -202,6 +202,29 @@ describe('video engine: onboarding tools and voice', () => {
     rmSync(dir, { recursive: true, force: true });
   });
 
+  it('says which voice speaks, and warns only when there is no voice file', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'cf-voice-'));
+    const none = e.voiceUsed({ root: dir });
+    expect(none.line).toBe('voice: the default voice');
+    expect(none.warning).toContain(`no colletframe.voice.json in ${dir}`);
+    writeFileSync(join(dir, 'colletframe.voice.json'), JSON.stringify({ voiceVersion: 1, profile: 'default' }));
+    expect(e.voiceUsed({ root: dir })).toEqual({ profile: 'default', line: 'voice: the default voice' });
+    expect(e.voiceUsed({ given: 'C:/voices/new', root: dir, draft: true })).toEqual({ profile: 'C:/voices/new', line: 'voice: the draft profile C:/voices/new' });
+    writeFileSync(join(dir, 'colletframe.voice.json'), JSON.stringify({ voiceVersion: 1, profile: 'C:/voices/me' }));
+    expect(e.voiceUsed({ root: dir })).toEqual({ profile: 'C:/voices/me', line: 'voice: the profile C:/voices/me' });
+    rmSync(dir, { recursive: true, force: true });
+  });
+
+  it('runs the installed scripts in every container, over the copies in the images', () => {
+    const at = (file: string) => join(packageDir, 'vendor', file);
+    expect(e.engineRun(['-v', 'x:/project'], ['render'])).toEqual(['run', '--rm', '-v', `${at('video-engine-container.mjs')}:/usr/local/lib/video-engine-container.mjs:ro`, '-v', 'x:/project', 'colletframe-video-engine', 'render']);
+    expect(e.voiceRun([], ['models'])).toEqual(['run', '--rm', '-v', `${at('video-voice.py')}:/opt/video-voice.py:ro`, '-v', 'colletframe-video-models:/models', 'colletframe-video-voice', 'models']);
+    // The mounts land where the Dockerfiles put the copies, and nothing runs a container another way.
+    expect(readFileSync(at('video-engine.Dockerfile'), 'utf8')).toContain('COPY video-engine-container.mjs /usr/local/lib/video-engine-container.mjs');
+    expect(readFileSync(at('video-voice.Dockerfile'), 'utf8')).toContain('COPY video-voice.py /opt/video-voice.py');
+    expect(readFileSync(at('video-engine.mjs'), 'utf8').match(/'run', '--rm'/g)).toHaveLength(2);
+  });
+
   it('renders the smoke scene with the same project setup as the fixture', () => {
     const fixtureMeta = JSON.parse(readFileSync(join(packageDir, 'test/fixtures/scene-project/src/project.meta'), 'utf8'));
     expect(JSON.parse(e.SMOKE_SCENE['src/project.meta'])).toEqual(fixtureMeta);
@@ -209,15 +232,138 @@ describe('video engine: onboarding tools and voice', () => {
   });
 });
 
+describe('video engine: when a render is finished', () => {
+  const send = (method: string, data: unknown) => JSON.stringify({ type: 'custom', event: 'motion-canvas/ffmpeg', data: { method, data } });
+  const ack = (method: string, status = 'success', message?: string) => JSON.stringify({ type: 'custom', event: 'motion-canvas/ffmpeg-ack', data: { status, method, message } });
+  const ui = 'http://127.0.0.1:9000/node_modules/.vite/deps/@motion-canvas_ui.js?v=1';
+  let watch: any;
+  beforeEach(async () => {
+    watch = (await import(pathToFileURL(join(packageDir, 'vendor/video-engine-container.mjs')).href)).renderWatch();
+  });
+
+  it('waits for the exporter to close the file and counts the frames it was given', () => {
+    watch.sent(send('start', { name: 'project', fps: 30 }));
+    watch.received(ack('start'));
+    for (let i = 0; i < 3; i += 1) {
+      watch.sent(send('handleFrame', { data: 'data:image/png;base64,AAAA' }));
+      watch.received(ack('handleFrame'));
+    }
+    watch.sent(send('end', 0));
+    expect(watch.state.done).toBe(false);
+    watch.received(ack('end'));
+    expect(watch.state).toMatchObject({ name: 'project', fps: 30, frames: 3, done: true, errors: [] });
+  });
+
+  it('starts over when the page reloads', () => {
+    watch.sent(send('start', { name: 'project', fps: 30 }));
+    watch.sent(send('handleFrame', {}));
+    watch.sent(send('start', { name: 'project', fps: 30 }));
+    watch.sent(send('handleFrame', {}));
+    expect(watch.state.frames).toBe(1);
+  });
+
+  it('takes an error Motion Canvas logs, and not the other noise on the console', () => {
+    watch.console('error', 'a note from the scene', 'http://127.0.0.1:9000/src/scenes/hello.tsx');
+    watch.console('error', 'Failed to load resource: 404', 'http://127.0.0.1:9000/favicon.ico');
+    watch.console('warning', 'a warning', ui);
+    watch.console('debug', 'seek time 3 {}', ui);
+    watch.received('not json');
+    expect(watch.state.errors).toEqual([]);
+    watch.console('error', 'broken scene {}', ui);
+    expect(watch.state.errors).toEqual(['broken scene']);
+  });
+
+  it('says why the exporter gave no video', () => {
+    watch.received(ack('end', 'error', 'ffmpeg exited with code 1'));
+    expect(watch.state.errors[0]).toBe('the video exporter failed (end): ffmpeg exited with code 1');
+  });
+
+  it('names an exporter that makes images', () => {
+    watch.sent(JSON.stringify({ type: 'custom', event: 'motion-canvas:export', data: { frame: 0 } }));
+    expect(watch.state.errors[0]).toMatch(/exports images/);
+  });
+});
+
 // Builds and runs the engine container: set COLLETFRAME_DOCKER=1 (the release check does).
 describe.runIf(process.env.COLLETFRAME_DOCKER === '1')('video engine: render in Docker', () => {
-  it('renders a scene project end to end without a person', () => {
+  /** Renders the fixture project with changes to its files. */
+  const render = (change: Record<string, (text: string) => string> = {}, extra: Record<string, Buffer> = {}) => {
     const project = mkdtempSync(join(tmpdir(), 'cf-scenes-'));
     spawnSync(process.execPath, ['-e', `require('fs').cpSync(${JSON.stringify(join(packageDir, 'test/fixtures/scene-project'))}, ${JSON.stringify(project)}, { recursive: true })`]);
-    const run = spawnSync(process.execPath, [join(packageDir, 'vendor/video-engine.mjs'), 'render', project, '--timeout', '600'], { encoding: 'utf8', stdio: 'pipe' });
-    expect(run.status, run.stderr + run.stdout).toBe(0);
-    expect(existsSync(join(project, 'output/project.mp4'))).toBe(true);
+    for (const [path, edit] of Object.entries(change)) {
+      const before = readFileSync(join(project, path), 'utf8');
+      const after = edit(before);
+      expect(after).not.toBe(before);
+      writeFileSync(join(project, path), after);
+    }
+    for (const [path, data] of Object.entries(extra)) writeFileSync(join(project, path), data);
+    return new Promise<{ status: number | null; out: string; video: string }>((done) => {
+      const run = spawn(process.execPath, [join(packageDir, 'vendor/video-engine.mjs'), 'render', project, '--timeout', '600']);
+      let out = '';
+      run.stdout.on('data', (d) => (out += d));
+      run.stderr.on('data', (d) => (out += d));
+      run.on('close', (status) => done({ status, out, video: join(project, 'output/project.mp4') }));
+    });
+  };
+  const scene = 'src/scenes/hello.tsx';
+  const start = 'makeScene2D(function* (view) {';
+
+  it.concurrent('renders a scene project end to end without a person', async () => {
+    const { status, out, video } = await render({ [scene]: (t) => t.replace(start, `${start}\n  console.error('a note from the scene');`) });
+    expect(status, out).toBe(0);
+    expect(out).toContain('✓ rendered output/project.mp4: 1.50 s, 45 frames');
+    expect(existsSync(video)).toBe(true);
   }, 900_000);
+
+  it.concurrent('waits for a frame that takes longer than 5 seconds', async () => {
+    // ffmpeg opens the file only after about 5 s of video; the pause comes once the file holds nothing but its header.
+    const { status, out } = await render({ [scene]: (t) => t.replace('  yield* waitFor(0.5);', '  yield* waitFor(6.5);\n  yield new Promise((r) => setTimeout(r, 8000));\n  yield* waitFor(0.5);') });
+    expect(status, out).toBe(0);
+    expect(out).toContain('8.03 s, 241 frames');
+  }, 900_000);
+
+  it.concurrent('fails at once with the error of a broken scene or a missing import', async () => {
+    const [thrown, missing] = await Promise.all([
+      render({ [scene]: (t) => t.replace(start, `${start}\n  throw new Error('broken scene');`) }),
+      render({ [scene]: (t) => `import nope from './nope';\nconsole.log(nope);\n${t}` }),
+    ]);
+    expect(thrown.status, thrown.out).not.toBe(0);
+    expect(thrown.out).toContain('the scene project failed: broken scene');
+    expect(missing.status, missing.out).not.toBe(0);
+    expect(missing.out).toMatch(/the scene project failed: .*Failed to resolve import "\.\/nope"/);
+  }, 900_000);
+
+  it.concurrent('fails when the video is shorter than the project', async () => {
+    // ffmpeg ends the video with the shorter of picture and sound.
+    const { status, out, video } = await render(
+      {
+        [scene]: (t) => t.replace('waitFor(0.5)', 'waitFor(8)'),
+        'src/project.ts': (t) => t.replace('makeProject({', "makeProject({audio: '/short.wav', "),
+        'src/project.meta': (t) => t.replace(/"includeAudio":\s*false/, '"includeAudio": true'),
+      },
+      { 'short.wav': wav(voice([0.5]), 16000, 16) },
+    );
+    expect(status, out).not.toBe(0);
+    expect(out).toMatch(/output\/project\.mp4: the video is \d\.\d\d s \(\d+ frames\), the project is 9\.03 s \(271 frames\)/);
+    expect(existsSync(video)).toBe(false);
+  }, 900_000);
+
+  it.concurrent('fails a video that is missing, unreadable or empty', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'cf-bad-'));
+    // What ffmpeg writes before the first frame: a header and an empty data box.
+    const header = Buffer.concat([Buffer.from([0, 0, 0, 32]), Buffer.from('ftypisom'), Buffer.from([0, 0, 2, 0]), Buffer.from('isomiso2avc1mp41'), Buffer.from([0, 0, 0, 8]), Buffer.from('free'), Buffer.from([0, 0, 0, 8]), Buffer.from('mdat')]);
+    writeFileSync(join(dir, 'header.mp4'), header);
+    writeFileSync(join(dir, 'zero.mp4'), '');
+    writeFileSync(join(dir, 'sound.mp4'), wav(voice([0.5]), 16000, 16));
+    const code = "import('/usr/local/lib/video-engine-container.mjs').then((m) => console.log(JSON.stringify(['none', 'header', 'zero', 'sound'].map((f) => m.videoProblem('/w/' + f + '.mp4', { frames: 30, fps: 30 })))))";
+    const run = spawnSync('docker', e.engineRun(['-v', `${dir}:/w`, '--entrypoint', 'node'], ['-e', code]), { encoding: 'utf8' });
+    expect(run.status, run.stderr).toBe(0);
+    const [none, head, zero, sound] = JSON.parse(run.stdout);
+    expect(none).toMatch(/without a video file/);
+    expect(head).toMatch(/cannot be read/);
+    expect(zero).toMatch(/cannot be read/);
+    expect(sound).toMatch(/no frames/);
+  }, 120_000);
 
   it('runs speech recognition in the container', () => {
     const dir = mkdtempSync(join(tmpdir(), 'cf-asr-'));
@@ -237,7 +383,7 @@ describe.runIf(voiceImage)('video voice: the tail after a line', () => {
   const cut = (samples: number[], end: number) => {
     const dir = mkdtempSync(join(tmpdir(), 'cf-tail-'));
     writeFileSync(join(dir, 'line.wav'), wav(samples, 24000, 16));
-    const run = spawnSync('docker', ['run', '--rm', '-v', `${dir}:/w`, 'colletframe-video-voice', 'tail', '/w/line.wav', String(end)], { encoding: 'utf8' });
+    const run = spawnSync('docker', e.voiceRun(['-v', `${dir}:/w`], ['tail', '/w/line.wav', String(end)]), { encoding: 'utf8' });
     expect(run.status, run.stderr).toBe(0);
     return JSON.parse(run.stdout.trim().split('\n').at(-1)!).cut;
   };
